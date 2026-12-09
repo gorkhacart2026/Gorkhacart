@@ -1,5 +1,5 @@
 {
-  "name": "gorkhakart",
+  "name": "gorkhacart",
   "version": "1.0.0",
   "private": true,
   "workspaces": [
@@ -15,10 +15,10 @@
     "build": "turbo run build",
     "test": "turbo run test",
     "lint": "turbo run lint",
-    "db:generate": "pnpm --filter @gorkhakart/db generate",
-    "db:migrate": "pnpm --filter @gorkhakart/db migrate",
-    "db:push": "pnpm --filter @gorkhakart/db push",
-    "db:seed": "pnpm --filter @gorkhakart/db seed",
+    "db:generate": "pnpm --filter @gorkhacart/db generate",
+    "db:migrate": "pnpm --filter @gorkhacart/db migrate",
+    "db:push": "pnpm --filter @gorkhacart/db push",
+    "db:seed": "pnpm --filter @gorkhacart/db seed",
     "smoke:web": "node tests/runtime/http-smoke.mjs",
     "smoke:api": "node tests/runtime/api-smoke.mjs",
     "smoke:load": "node tests/runtime/load-smoke.mjs"

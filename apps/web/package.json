@@ -10,8 +10,8 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@gorkhakart/db": "workspace:*",
-    "@gorkhakart/shared": "workspace:*",
+    "@gorkhacart/db": "workspace:*",
+    "@gorkhacart/shared": "workspace:*",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "axios": "^1.18.1",

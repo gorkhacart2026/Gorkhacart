@@ -6,7 +6,7 @@ import path from "path";
 import { resolveDataDir } from "@/lib/data-dir";
 import { requireSession } from "@/lib/session";
 import { sanitizeText, sanitizePhone } from "@/lib/sanitize";
-import { calculateNepalTax, reserveStock } from "@gorkhakart/shared";
+import { calculateNepalTax, reserveStock } from "@gorkhacart/shared";
 import { calculateDeliveryQuote } from "@/lib/delivery-rates";
 import { publicApiError } from "@/lib/api-errors";
 import { evaluateLineOffer, recordOrderCashback } from "@/lib/product-system/offers";

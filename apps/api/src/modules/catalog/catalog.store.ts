@@ -7,7 +7,7 @@
 
 import fs from "fs";
 import path from "path";
-import { Product, SellerShop, calculateNepalTax, classifyItem } from "@gorkhakart/shared";
+import { Product, SellerShop, calculateNepalTax, classifyItem } from "@gorkhacart/shared";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const PRODUCTS_FILE = path.join(DATA_DIR, "products.json");

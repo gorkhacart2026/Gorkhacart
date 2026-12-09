@@ -10,7 +10,7 @@ import { Footer } from "../footer/Footer";
 import { TopUtilityBar } from "../navigation/TopUtilityBar";
 import { useCartStore } from "@/store/cart-store";
 import { useAuthStore } from "@/store/authStore";
-import type { Product } from "@gorkhakart/shared";
+import type { Product } from "@gorkhacart/shared";
 
 const mockPush = vi.fn();
 const mockReplace = vi.fn();

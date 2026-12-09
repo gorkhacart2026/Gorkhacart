@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { SellerShop } from "@gorkhakart/shared";
+import type { SellerShop } from "@gorkhacart/shared";
 import { useCartStore } from "./cart-store";
 
 export interface User { id: string; name: string; email: string; role: string; shop?: SellerShop }

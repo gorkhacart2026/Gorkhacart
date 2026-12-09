@@ -7,7 +7,7 @@ import type {
   ProductImageRecord,
   ProductSpecificationRow,
   ProductVariant,
-} from "@gorkhakart/shared";
+} from "@gorkhacart/shared";
 import { AlertCircle, CheckCircle2, Loader2, Plus, Save, Trash2, X } from "lucide-react";
 
 interface ProductAdvancedEditorProps {

@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
-import { Product } from "@gorkhakart/shared";
+import { Product } from "@gorkhacart/shared";
 import {
   ShieldCheck,
   Truck,

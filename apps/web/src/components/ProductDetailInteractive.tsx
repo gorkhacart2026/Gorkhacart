@@ -38,7 +38,7 @@ import type {
   ProductRatingSummary,
   ProductReview,
   ProductVariant,
-} from "@gorkhakart/shared";
+} from "@gorkhacart/shared";
 import { ProductImage } from "@/components/ProductImage";
 import { useCartStore } from "@/store/cart-store";
 import { NEPAL_77_DISTRICTS } from "@/lib/delivery-geography";

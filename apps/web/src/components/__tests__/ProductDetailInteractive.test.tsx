@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ProductDetailInteractive } from "../ProductDetailInteractive";
-import { Product } from "@gorkhakart/shared";
+import { Product } from "@gorkhacart/shared";
 
 // Mock next/navigation
 vi.mock("next/navigation", () => ({

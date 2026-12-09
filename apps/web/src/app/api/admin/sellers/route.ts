@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { publicApiError } from "@/lib/api-errors";
-import { getAllSettlements } from "@gorkhakart/shared";
+import { getAllSettlements } from "@gorkhacart/shared";
 import { requireAdminSession } from "@/lib/session";
 
 // ============================================================

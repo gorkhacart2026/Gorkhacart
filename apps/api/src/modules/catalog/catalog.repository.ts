@@ -1,5 +1,5 @@
 import prisma from "../../shared/db/client";
-import { ProductFilterInput } from "@gorkhakart/shared";
+import { ProductFilterInput } from "@gorkhacart/shared";
 import { Prisma } from "@prisma/client";
 
 export async function getProducts(filter: ProductFilterInput) {

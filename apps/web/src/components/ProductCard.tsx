@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Product } from "@gorkhakart/shared";
+import { Product } from "@gorkhacart/shared";
 import { useCartStore } from "@/store/cart-store";
 import { ShoppingCart } from "lucide-react";
 import { ProductImage as Image } from "@/components/ProductImage";

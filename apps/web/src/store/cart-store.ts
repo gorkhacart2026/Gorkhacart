@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { Product, ProductVariant } from "@gorkhakart/shared";
+import { Product, ProductVariant } from "@gorkhacart/shared";
 
 export interface CartItem {
   product: Product;

@@ -6,7 +6,7 @@ import {
   SellerShop,
   calculateNepalTax,
   classifyItem,
-} from "@gorkhakart/shared";
+} from "@gorkhacart/shared";
 import { resolveDataDir } from "./data-dir";
 import { sanitizeText } from "./sanitize";
 import { assertLocalFallbackAllowed } from "./product-system/storage";

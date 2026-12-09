@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { ProductCard } from "@/components/ProductCard";
-import { Product } from "@gorkhakart/shared";
+import { Product } from "@gorkhacart/shared";
 import { Search, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 

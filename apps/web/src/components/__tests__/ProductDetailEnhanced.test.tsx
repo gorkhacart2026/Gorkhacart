@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ProductDetailInteractive } from "../ProductDetailInteractive";
-import type { Product } from "@gorkhakart/shared";
+import type { Product } from "@gorkhacart/shared";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({

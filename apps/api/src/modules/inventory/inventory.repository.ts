@@ -7,7 +7,7 @@
 // ============================================================
 
 import prisma from "../../shared/db/client";
-import { LockStatus } from "@gorkhakart/shared";
+import { LockStatus } from "@gorkhacart/shared";
 
 // ============================================================
 // RESERVE STOCK — Hard lock via PostgreSQL row-level lock

@@ -3,7 +3,7 @@ import { publicApiError } from "@/lib/api-errors";
 import { listAllReviewsForAdmin } from "@/lib/product-system/reviews";
 import { PersistenceError } from "@/lib/product-system/storage";
 import { getCustomerSession, requireAdminSession } from "@/lib/session";
-import type { ProductReviewStatus } from "@gorkhakart/shared";
+import type { ProductReviewStatus } from "@gorkhacart/shared";
 
 export const dynamic = "force-dynamic";
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyEsewaCallback, ESEWA_CONFIG, commitSoldStock } from "@gorkhakart/shared";
+import { verifyEsewaCallback, ESEWA_CONFIG, commitSoldStock } from "@gorkhacart/shared";
 import { getOrderById, getAllOrders } from "@/app/api/orders/orders-store";
 import { requireSession } from "@/lib/session";
 import { publicApiError } from "@/lib/api-errors";

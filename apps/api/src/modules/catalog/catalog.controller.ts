@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from "express";
 import type { Router as RouterType } from "express";
 import { catalogStore } from "./catalog.store";
-import { classifyItem, calculateNepalTax } from "@gorkhakart/shared";
+import { classifyItem, calculateNepalTax } from "@gorkhacart/shared";
 import { Errors, requireAuth, requireRoles } from "../../shared/middleware";
 
 const router: RouterType = Router();

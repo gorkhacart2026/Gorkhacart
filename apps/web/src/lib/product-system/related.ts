@@ -1,4 +1,4 @@
-import type { Product } from "@gorkhakart/shared";
+import type { Product } from "@gorkhacart/shared";
 import { webCatalogStore } from "@/lib/catalog-store";
 import { getProductEventEngagementMap } from "./events";
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateEsewaSignature, verifyEsewaCallback, ESEWA_CONFIG } from "@gorkhakart/shared";
+import { generateEsewaSignature, verifyEsewaCallback, ESEWA_CONFIG } from "@gorkhacart/shared";
 import { getOrderById, updateOrderStatus, getAllOrders } from "@/app/api/orders/orders-store";
 import { webCatalogStore } from "@/lib/catalog-store";
 import { requireSession } from "@/lib/session";

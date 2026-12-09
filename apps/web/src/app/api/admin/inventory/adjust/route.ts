@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { publicApiError } from "@/lib/api-errors";
-import { adjustInventoryManual } from "@gorkhakart/shared";
+import { adjustInventoryManual } from "@gorkhacart/shared";
 import {
   getCustomerSession,
   isAllowedSameOrigin,

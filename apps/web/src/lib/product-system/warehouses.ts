@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { WarehouseRecord } from "@gorkhakart/shared";
+import type { WarehouseRecord } from "@gorkhacart/shared";
 import { sanitizeText } from "@/lib/sanitize";
 import { readAtomicJsonArray, writeAtomicJsonArray } from "./storage";
 import { recordAdminAuditLog } from "./audit";

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { publicApiError } from "@/lib/api-errors";
-import { classifyItem } from "@gorkhakart/shared";
+import { classifyItem } from "@gorkhacart/shared";
 
 export async function POST(request: NextRequest) {
   try {

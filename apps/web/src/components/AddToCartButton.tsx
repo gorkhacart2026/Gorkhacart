@@ -1,6 +1,6 @@
 "use client";
 
-import { Product } from "@gorkhakart/shared";
+import { Product } from "@gorkhacart/shared";
 import { useCartStore } from "@/store/cart-store";
 import { ShoppingCart, Zap, Check } from "lucide-react";
 import { useState } from "react";

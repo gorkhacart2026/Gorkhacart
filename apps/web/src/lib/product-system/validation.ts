@@ -7,7 +7,7 @@ import type {
   ProductSpecificationRow,
   ProductVariant,
   ProductWarrantyDetails,
-} from "@gorkhakart/shared";
+} from "@gorkhacart/shared";
 import { sanitizeText } from "@/lib/sanitize";
 
 export const MAX_IMAGE_COUNT = 10;

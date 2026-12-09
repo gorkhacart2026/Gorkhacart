@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import type { ProductReview, ProductReviewStatus } from "@gorkhakart/shared";
+import type { ProductReview, ProductReviewStatus } from "@gorkhacart/shared";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 
 export function ReviewsModerationPanel() {

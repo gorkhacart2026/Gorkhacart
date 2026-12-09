@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { publicApiError } from "@/lib/api-errors";
-import { getAllInventoryBalances, getInventoryMovements } from "@gorkhakart/shared";
+import { getAllInventoryBalances, getInventoryMovements } from "@gorkhacart/shared";
 import { getAllOrders } from "../../orders/orders-store";
 import { requireAdminSession } from "@/lib/session";
 

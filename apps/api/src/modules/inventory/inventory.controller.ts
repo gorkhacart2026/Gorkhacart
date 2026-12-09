@@ -5,7 +5,7 @@
 
 import { Router, Request, Response, NextFunction } from "express";
 import type { Router as RouterType } from "express";
-import { ReserveStockSchema, ReleaseStockSchema } from "@gorkhakart/shared";
+import { ReserveStockSchema, ReleaseStockSchema } from "@gorkhacart/shared";
 import * as inventoryService from "./inventory.service";
 import { Errors } from "../../shared/middleware";
 

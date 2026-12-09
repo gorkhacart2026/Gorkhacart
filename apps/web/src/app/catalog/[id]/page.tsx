@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Product } from "@gorkhakart/shared";
+import { Product } from "@gorkhacart/shared";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductDetailInteractive } from "@/components/ProductDetailInteractive";
 import { getPublicProductBundle } from "@/lib/product-system/presenter";

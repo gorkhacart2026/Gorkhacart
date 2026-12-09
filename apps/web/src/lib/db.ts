@@ -1,4 +1,4 @@
-import { PrismaClient } from "@gorkhakart/db";
+import { PrismaClient } from "@gorkhacart/db";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;

@@ -8,7 +8,7 @@ import {
   calculateNepalTax,
   NepalTaxCalculation,
   Product,
-} from "@gorkhakart/shared";
+} from "@gorkhacart/shared";
 import {
   Calculator,
   CheckCircle2,

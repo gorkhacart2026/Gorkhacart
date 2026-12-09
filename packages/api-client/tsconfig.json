@@ -1,5 +1,5 @@
 {
-  "extends": "@gorkhakart/tsconfig/base.json",
+  "extends": "@gorkhacart/tsconfig/base.json",
   "compilerOptions": {
     "outDir": "./dist",
     "rootDir": "./src"

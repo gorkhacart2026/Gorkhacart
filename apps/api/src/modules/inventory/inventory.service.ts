@@ -7,7 +7,7 @@
 
 import * as redisLock from "../../shared/redis/inventory-lock";
 import * as inventoryRepo from "./inventory.repository";
-import { LockStatus } from "@gorkhakart/shared";
+import { LockStatus } from "@gorkhacart/shared";
 import prisma from "../../shared/db/client";
 
 // ============================================================

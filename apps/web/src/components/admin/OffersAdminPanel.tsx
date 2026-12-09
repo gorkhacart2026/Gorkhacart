@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import type { Product, ProductOffer } from "@gorkhakart/shared";
+import type { Product, ProductOffer } from "@gorkhacart/shared";
 import { AlertCircle, CheckCircle2, Loader2, Plus, Trash2 } from "lucide-react";
 
 interface OffersAdminPanelProps {

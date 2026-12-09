@@ -7,7 +7,7 @@ import {
   isAllowedSameOrigin,
   requireAdminSession,
 } from "@/lib/session";
-import type { ProductReviewStatus } from "@gorkhakart/shared";
+import type { ProductReviewStatus } from "@gorkhacart/shared";
 
 export async function PATCH(
   request: NextRequest,

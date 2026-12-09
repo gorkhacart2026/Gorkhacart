@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { generateEsewaSignature, verifyEsewaCallback } from "@gorkhakart/shared";
+import { generateEsewaSignature, verifyEsewaCallback } from "@gorkhacart/shared";
 
 describe("eSewa Payment Lifecycle & Cryptographic Verification Suite", () => {
   const secretKey = "test-secret-key-12345";

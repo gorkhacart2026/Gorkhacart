@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { ProductEventType } from "@gorkhakart/shared";
+import type { ProductEventType } from "@gorkhacart/shared";
 import { sanitizeText } from "@/lib/sanitize";
 import { readAtomicJsonArray, writeAtomicJsonArray } from "./storage";
 

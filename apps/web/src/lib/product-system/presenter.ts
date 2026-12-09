@@ -4,7 +4,7 @@ import type {
   ProductRatingSummary,
   ProductReview,
   ProductVariant,
-} from "@gorkhakart/shared";
+} from "@gorkhacart/shared";
 import { webCatalogStore } from "@/lib/catalog-store";
 import { resolveCartDeliveryCareRules } from "@/lib/delivery-care";
 import { listOffers } from "./offers";

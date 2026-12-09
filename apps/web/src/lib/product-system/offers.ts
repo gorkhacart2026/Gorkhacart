@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { CashbackLifecycleStatus, ProductOffer } from "@gorkhakart/shared";
+import type { CashbackLifecycleStatus, ProductOffer } from "@gorkhacart/shared";
 import { readAtomicJsonArray, writeAtomicJsonArray } from "./storage";
 import { validateOfferPayload } from "./validation";
 import { recordAdminAuditLog } from "./audit";

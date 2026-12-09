@@ -3,7 +3,7 @@
 // Comprehensive cultural, geographic & seasonal datasets for all 7 Provinces
 // ============================================================
 
-import { Product } from "@gorkhakart/shared";
+import { Product } from "@gorkhacart/shared";
 
 export interface RegionalFestiveProfile {
   id: "all" | "koshi" | "madhesh" | "bagmati" | "gandaki" | "lumbini" | "karnali" | "sudurpashchim";

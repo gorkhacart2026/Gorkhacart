@@ -17,10 +17,10 @@ importers:
 
   apps/api:
     dependencies:
-      '@gorkhakart/db':
+      '@gorkhacart/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@gorkhakart/shared':
+      '@gorkhacart/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       '@prisma/client':
@@ -60,7 +60,7 @@ importers:
         specifier: ^3.23.0
         version: 3.25.76
     devDependencies:
-      '@gorkhakart/tsconfig':
+      '@gorkhacart/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
       '@types/bcryptjs':
@@ -111,10 +111,10 @@ importers:
 
   apps/web:
     dependencies:
-      '@gorkhakart/db':
+      '@gorkhacart/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@gorkhakart/shared':
+      '@gorkhacart/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       '@supabase/ssr':
@@ -206,7 +206,7 @@ importers:
         specifier: ^1.7.0
         version: 1.18.1
     devDependencies:
-      '@gorkhakart/tsconfig':
+      '@gorkhacart/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -225,7 +225,7 @@ importers:
         specifier: ^6.9.0
         version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
     devDependencies:
-      '@gorkhakart/tsconfig':
+      '@gorkhacart/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
@@ -252,7 +252,7 @@ importers:
         specifier: ^3.23.0
         version: 3.25.76
     devDependencies:
-      '@gorkhakart/tsconfig':
+      '@gorkhacart/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       typescript:

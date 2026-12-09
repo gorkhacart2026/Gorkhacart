@@ -6,7 +6,7 @@ import {
   trackProductEvent,
 } from "@/lib/product-system/events";
 import { getCustomerSession, isAllowedSameOrigin } from "@/lib/session";
-import type { ProductEventType } from "@gorkhakart/shared";
+import type { ProductEventType } from "@gorkhacart/shared";
 
 export async function POST(request: NextRequest) {
   try {

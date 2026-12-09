@@ -9,7 +9,7 @@ import { CartDrawer } from "../CartDrawer";
 import { MainHeader } from "../navigation/MainHeader";
 import { CartIcon } from "../CartIcon";
 import CheckoutPage from "@/app/checkout/page";
-import type { Product } from "@gorkhakart/shared";
+import type { Product } from "@gorkhacart/shared";
 
 const mockPush = vi.fn();
 

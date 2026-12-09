@@ -8,7 +8,7 @@ import {
   recordPaymentTransaction,
   PaymentMethod,
   NepalTaxCalculation,
-} from "@gorkhakart/shared";
+} from "@gorkhacart/shared";
 
 // ============================================================
 // Gorkhacart — Central Multi-Vendor Orders & Tax Store

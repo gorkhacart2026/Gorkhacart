@@ -4,7 +4,7 @@ import type {
   ProductReview,
   ProductReviewStatus,
   ReviewMediaRecord,
-} from "@gorkhakart/shared";
+} from "@gorkhacart/shared";
 import { sanitizeText } from "@/lib/sanitize";
 import { getAllOrders } from "@/app/api/orders/orders-store";
 import { readAtomicJsonArray, writeAtomicJsonArray } from "./storage";

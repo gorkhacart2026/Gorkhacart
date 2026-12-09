@@ -6,7 +6,7 @@ import {
   updateOrderStatus,
   deleteOrder,
 } from "../../orders/orders-store";
-import { commitSoldStock, releaseCancelledStock } from "@gorkhakart/shared";
+import { commitSoldStock, releaseCancelledStock } from "@gorkhacart/shared";
 import { requireSession } from "@/lib/session";
 import { webCatalogStore } from "@/lib/catalog-store";
 import { updateOrderCashbackStatus } from "@/lib/product-system/offers";
