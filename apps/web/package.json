@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --experimental-https -p 3000",
-    "build": "next build",
+    "build": "node -e \"const fs=require('fs'),path=require('path'),cp=require('child_process');if(!fs.existsSync('../../packages/shared/dist/index.js'))cp.execSync('pnpm --dir ../.. --filter @gorkhacart/shared build',{stdio:'inherit'});let hasPrisma=false;try{require.resolve('.prisma/client/default',{paths:[path.dirname(require.resolve('@prisma/client/package.json',{paths:['../../packages/db']}))]});hasPrisma=true;}catch{}if(!fs.existsSync('../../packages/db/dist/index.js')||!hasPrisma)cp.execSync('pnpm --dir ../.. --filter @gorkhacart/db generate',{stdio:'inherit'});\" && next build",
     "start": "next start",
     "test": "vitest run --passWithNoTests",
     "lint": "eslint"
