@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { NextRequest } from "next/server";
+import { resetAccountSecurityCachesForTests } from "@/lib/customer-account-security";
 import { isSupabaseConfigured, getSupabaseConfig, getSiteUrl } from "../config";
 import { customerAuth } from "@/lib/customer-auth";
 import { POST as forgotPasswordPost } from "@/app/api/auth/forgot-password/route";
@@ -43,9 +47,14 @@ function createReq(
 
 describe("Supabase Authentication & Customer Account Suite", () => {
   const origEnv = { ...process.env };
+  let tempDataDir = "";
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    tempDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "gk-sb-auth-"));
+    process.env.PRIVATE_DATA_DIR = tempDataDir;
+    process.env.DATABASE_URL = "";
+    resetAccountSecurityCachesForTests();
     process.env.SESSION_SECRET = "test-only-session-secret-at-least-32-characters";
     process.env.NEXT_PUBLIC_SITE_URL = "http://localhost:3000";
     process.env.ADMIN_EMAIL = "admin@gorkhakart.np";
@@ -54,6 +63,10 @@ describe("Supabase Authentication & Customer Account Suite", () => {
 
   afterEach(() => {
     process.env = { ...origEnv };
+    resetAccountSecurityCachesForTests();
+    if (tempDataDir && fs.existsSync(tempDataDir)) {
+      fs.rmSync(tempDataDir, { recursive: true, force: true });
+    }
   });
 
   // =========================================================================

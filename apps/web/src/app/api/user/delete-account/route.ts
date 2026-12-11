@@ -6,7 +6,8 @@ import bcrypt from "bcryptjs";
 import { resolveDataDir } from "@/lib/data-dir";
 import { requireSession, revokeSession } from "@/lib/session";
 import prisma from "@/lib/db";
-import { eraseCustomerPersonalData } from "@/lib/customer-store";
+import { eraseCustomerPersonalDataAsync } from "@/lib/customer-store";
+import { verifyCustomerAccountPassword } from "@/lib/customer-account-security";
 import { getSupabaseConfig, sanitizeSupabaseUrl } from "@/lib/supabase/config";
 import { createClient } from "@supabase/supabase-js";
 
@@ -86,22 +87,29 @@ export async function POST(req: NextRequest) {
         // Fall through to database check
       }
 
-      // Check local PostgreSQL user if not yet verified
+      // Check local PostgreSQL / fallback account store if not yet verified
       if (!passwordVerified) {
-        try {
-          const user = await prisma.user.findUnique({ where: { email: targetEmail } });
-          if (user && user.passwordHash) {
-            const isMatch = await bcrypt.compare(password, user.passwordHash);
-            if (isMatch) {
-              passwordVerified = true;
-              await prisma.user.update({
-                where: { id: user.id },
-                data: { isActive: false },
-              });
+        const localCheck = await verifyCustomerAccountPassword(targetEmail, password).catch(
+          () => ({ ok: false as const })
+        );
+        if (localCheck.ok) {
+          passwordVerified = true;
+        } else {
+          try {
+            const user = await prisma.user.findUnique({ where: { email: targetEmail } });
+            if (user && user.passwordHash) {
+              const isMatch = await bcrypt.compare(password, user.passwordHash);
+              if (isMatch) {
+                passwordVerified = true;
+                await prisma.user.update({
+                  where: { id: user.id },
+                  data: { isActive: false },
+                });
+              }
             }
+          } catch {
+            // Prisma might be offline or using file-based storage
           }
-        } catch {
-          // Prisma might be offline or using file-based storage
         }
       }
 
@@ -112,8 +120,8 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      // Scrub personal data in customer store (Nepal Privacy Act 2075)
-      eraseCustomerPersonalData(session.id);
+      // Scrub personal data in DB and customer store (Nepal Privacy Act 2075)
+      await eraseCustomerPersonalDataAsync(session.id, targetEmail);
     } else if (session.role === "admin") {
       // Administrative deactivation
       try {

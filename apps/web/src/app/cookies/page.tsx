@@ -61,7 +61,7 @@ export default function CookiesPolicyPage() {
                 <p>• <strong className="text-text-primary">cart-storage:</strong> Remembers products you have placed in your basket.</p>
                 <p>• <strong className="text-text-primary">auth-session:</strong> Keeps you securely signed in to your account.</p>
                 <p>• <strong className="text-text-primary">gorkhakart_lang:</strong> Remembers your language choice (Nepali or English).</p>
-                <p>• <strong className="text-text-primary">gk_theme_preference:</strong> Remembers your theme selection (Light, Dark, or System).</p>
+                <p>• <strong className="text-text-primary">gk_theme_preference:</strong> Remembers your theme selection (Light Mode or Dark Mode).</p>
                 <p>• <strong className="text-text-primary">gk_cookie_consent:</strong> Stores your cookie consent choice.</p>
               </div>
             </div>

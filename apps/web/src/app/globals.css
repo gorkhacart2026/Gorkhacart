@@ -125,6 +125,37 @@
   --gk-text-secondary: var(--text-secondary);
   --gk-text-muted: var(--text-muted);
 
+  /* Subtle Card Accent Tokens (Light Mode) */
+  --card-blue-bg: #F4F8FE;
+  --card-blue-border: #BFDBFE;
+  --card-blue-icon-bg: #DBEAFE;
+  --card-blue-accent: #1D4ED8;
+
+  --card-purple-bg: #F8F5FF;
+  --card-purple-border: #DDD6FE;
+  --card-purple-icon-bg: #EDE9FE;
+  --card-purple-accent: #6D28D9;
+
+  --card-teal-bg: #F2FBFB;
+  --card-teal-border: #99F6E4;
+  --card-teal-icon-bg: #CCFBF1;
+  --card-teal-accent: #0F766E;
+
+  --card-green-bg: #F3FBF6;
+  --card-green-border: #BBF7D0;
+  --card-green-icon-bg: #DCFCE7;
+  --card-green-accent: #15803D;
+
+  --card-amber-bg: #FEFBF3;
+  --card-amber-border: #FDE68A;
+  --card-amber-icon-bg: #FEF3C7;
+  --card-amber-accent: #B45309;
+
+  --card-rose-bg: #FFF5F7;
+  --card-rose-border: #FECDD3;
+  --card-rose-icon-bg: #FFE4E6;
+  --card-rose-accent: #BE123C;
+
   /* Motion & Card Glow Tokens */
   --gk-transition-fast: 180ms cubic-bezier(0.16, 1, 0.3, 1);
   --gk-transition-normal: 220ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -135,43 +166,78 @@
 html[data-theme="dark"] {
   color-scheme: dark;
 
-  --surface-page: #0F172A;
-  --surface-primary: #111827;
+  /* Layered Charcoal/Slate Dark Surfaces for Clear Container Hierarchy */
+  --surface-page: #0B1120;
+  --surface-primary: #162032;
   --surface-secondary: #1E293B;
-  --surface-elevated: #1F2937;
-  --surface-overlay: rgba(2, 6, 23, 0.68);
+  --surface-elevated: #263449;
+  --surface-overlay: rgba(2, 6, 23, 0.72);
   --surface-header: #0F172A;
-  --surface-category: #111827;
-  --surface-accent-soft: #431407;
-  --surface-info-soft: #082F49;
-  --surface-success-soft: #052E16;
-  --surface-warning-soft: #451A03;
-  --surface-danger-soft: #450A0A;
+  --surface-category: #131C31;
+  --surface-accent-soft: #3E1C0B;
+  --surface-info-soft: #0C2D48;
+  --surface-success-soft: #0B3322;
+  --surface-warning-soft: #3B2308;
+  --surface-danger-soft: #3D1418;
   --surface-brand-bar: #C2410C;
 
-  --text-primary: #E2E8F0;
+  /* High-Contrast Dark Mode Typography */
+  --text-primary: #F1F5F9;
   --text-secondary: #CBD5E1;
-  --text-muted: #94A3B8;
-  --text-inverse: #0F172A;
+  --text-muted: #9FB0C7;
+  --text-inverse: #0B1120;
 
+  /* Crisp Elevated Borders & Inputs */
   --border-default: #334155;
-  --border-subtle: #1E293B;
+  --border-subtle: #243247;
   --input-background: #0F172A;
   --input-border: #94A3B8;
   --placeholder-text: #CBD5E1;
 
+  /* Refined Muted Accents */
   --accent-primary: #C2410C;
   --accent-hover: #EA580C;
-  --accent-text: #FB923C;
+  --accent-text: #FDBA74;
   --accent-info: #38BDF8;
   --accent-success: #4ADE80;
   --accent-warning: #FBBF24;
-  --accent-danger: #F87171;
+  --accent-danger: #FCA5A5;
   --accent-danger-solid: #EF4444;
   --accent-success-solid: #10B981;
   --focus-ring: #60A5FA;
 
   --gk-border-soft-blue: #1E3A5F;
+
+  /* Subtle Elevated Card Accent Identities (Dark Mode) */
+  --card-blue-bg: #17253B;
+  --card-blue-border: #2B4570;
+  --card-blue-icon-bg: rgba(56, 189, 248, 0.14);
+  --card-blue-accent: #7DD3FC;
+
+  --card-purple-bg: #1E1F38;
+  --card-purple-border: #3D386E;
+  --card-purple-icon-bg: rgba(167, 139, 250, 0.14);
+  --card-purple-accent: #C4B5FD;
+
+  --card-teal-bg: #142B33;
+  --card-teal-border: #265961;
+  --card-teal-icon-bg: rgba(45, 212, 191, 0.14);
+  --card-teal-accent: #5EEAD4;
+
+  --card-green-bg: #142A24;
+  --card-green-border: #255444;
+  --card-green-icon-bg: rgba(74, 222, 128, 0.14);
+  --card-green-accent: #86EFAC;
+
+  --card-amber-bg: #262119;
+  --card-amber-border: #5C4622;
+  --card-amber-icon-bg: rgba(251, 191, 36, 0.14);
+  --card-amber-accent: #FCD34D;
+
+  --card-rose-bg: #291B28;
+  --card-rose-border: #5E3046;
+  --card-rose-icon-bg: rgba(251, 113, 133, 0.14);
+  --card-rose-accent: #FDA4AF;
 }
 
 html {
@@ -395,4 +461,54 @@ html {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Dashboard Card Subtle Accents */
+.gk-card-accent-blue {
+  background-color: var(--card-blue-bg);
+  border-color: var(--card-blue-border);
+}
+.gk-icon-accent-blue {
+  background-color: var(--card-blue-icon-bg);
+  color: var(--card-blue-accent);
+}
+.gk-card-accent-purple {
+  background-color: var(--card-purple-bg);
+  border-color: var(--card-purple-border);
+}
+.gk-icon-accent-purple {
+  background-color: var(--card-purple-icon-bg);
+  color: var(--card-purple-accent);
+}
+.gk-card-accent-teal {
+  background-color: var(--card-teal-bg);
+  border-color: var(--card-teal-border);
+}
+.gk-icon-accent-teal {
+  background-color: var(--card-teal-icon-bg);
+  color: var(--card-teal-accent);
+}
+.gk-card-accent-green {
+  background-color: var(--card-green-bg);
+  border-color: var(--card-green-border);
+}
+.gk-icon-accent-green {
+  background-color: var(--card-green-icon-bg);
+  color: var(--card-green-accent);
+}
+.gk-card-accent-amber {
+  background-color: var(--card-amber-bg);
+  border-color: var(--card-amber-border);
+}
+.gk-icon-accent-amber {
+  background-color: var(--card-amber-icon-bg);
+  color: var(--card-amber-accent);
+}
+.gk-card-accent-rose {
+  background-color: var(--card-rose-bg);
+  border-color: var(--card-rose-border);
+}
+.gk-icon-accent-rose {
+  background-color: var(--card-rose-icon-bg);
+  color: var(--card-rose-accent);
 }

@@ -1,9 +1,17 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ShieldAlert, Clock } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { FloatingInput } from "@/components/ui/FloatingInput";
+
+function formatRemainingDuration(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, "0")}m ${String(secs).padStart(2, "0")}s`;
+}
 
 export function CustomerAuthForm({
   initialMode = "login",
@@ -15,6 +23,8 @@ export function CustomerAuthForm({
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
   const [error, setError] = useState(initialError);
   const [infoMessage, setInfoMessage] = useState("");
+  const [attemptsHint, setAttemptsHint] = useState<string>("");
+  const [lockoutRemainingSec, setLockoutRemainingSec] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -22,10 +32,25 @@ export function CustomerAuthForm({
   const [agreed, setAgreed] = useState(false);
   const router = useRouter();
 
+  useEffect(() => {
+    if (lockoutRemainingSec <= 0) return;
+    const timer = setInterval(() => {
+      setLockoutRemainingSec((prev) => {
+        if (prev <= 1) {
+          setError("");
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [lockoutRemainingSec]);
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setInfoMessage("");
+    setAttemptsHint("");
     setLoading(true);
 
     try {
@@ -39,14 +64,36 @@ export function CustomerAuthForm({
         }),
       });
       const result = await response.json();
+
       if (!response.ok) {
+        if (response.status === 423 || result.locked) {
+          const remaining =
+            typeof result.remainingSeconds === "number" && result.remainingSeconds > 0
+              ? result.remainingSeconds
+              : 30 * 60;
+          setLockoutRemainingSec(remaining);
+          setAttemptsHint("");
+        } else if (
+          mode === "login" &&
+          typeof result.attemptsRemaining === "number" &&
+          result.attemptsRemaining > 0 &&
+          result.attemptsRemaining < 3
+        ) {
+          const plural = result.attemptsRemaining === 1 ? "attempt" : "attempts";
+          setAttemptsHint(
+            `${result.attemptsRemaining} ${plural} remaining before a temporary 30-minute lock.`
+          );
+        }
         throw new Error(result.error || "Unable to sign in.");
       }
+
+      setLockoutRemainingSec(0);
+      setAttemptsHint("");
 
       if (result.requiresConfirmation) {
         setInfoMessage(
           result.message ||
-          "Account created! Please check your email inbox to confirm your address before signing in."
+            "Account created! Please check your email inbox to confirm your address before signing in."
         );
         setPassword("");
         return;
@@ -75,9 +122,24 @@ export function CustomerAuthForm({
       </p>
 
       {error && (
-        <p role="alert" className="my-4 p-3 rounded-lg bg-surface-danger-soft text-text-danger text-sm border border-border-default">
-          {error}
-        </p>
+        <div
+          role="alert"
+          className="my-4 p-3.5 rounded-xl bg-surface-danger-soft text-text-danger text-sm border border-border-default space-y-1.5"
+        >
+          <div className="flex items-start gap-2">
+            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="font-medium leading-snug">{error}</p>
+          </div>
+          {lockoutRemainingSec > 0 && (
+            <p className="flex items-center gap-1.5 text-xs font-semibold pl-6">
+              <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+              Remaining lockout time: {formatRemainingDuration(lockoutRemainingSec)}
+            </p>
+          )}
+          {attemptsHint && lockoutRemainingSec <= 0 && (
+            <p className="text-xs pl-6 opacity-90">{attemptsHint}</p>
+          )}
+        </div>
       )}
 
       {infoMessage && (
@@ -109,7 +171,14 @@ export function CustomerAuthForm({
           type="email"
           label="Email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (lockoutRemainingSec > 0) {
+              setLockoutRemainingSec(0);
+              setError("");
+            }
+            if (attemptsHint) setAttemptsHint("");
+          }}
           autoComplete="email"
           required
           maxLength={254}
@@ -165,10 +234,16 @@ export function CustomerAuthForm({
         )}
 
         <button
-          disabled={loading}
+          disabled={loading || (mode === "login" && lockoutRemainingSec > 0)}
           className="btn-primary-orange w-full rounded-lg p-3 font-semibold disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-focus-ring"
         >
-          {loading ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}
+          {loading
+            ? "Please wait…"
+            : mode === "login"
+              ? lockoutRemainingSec > 0
+                ? "Account Temporarily Locked"
+                : "Sign in"
+              : "Create account"}
         </button>
       </form>
 
@@ -179,6 +254,8 @@ export function CustomerAuthForm({
           setMode(mode === "login" ? "signup" : "login");
           setError("");
           setInfoMessage("");
+          setAttemptsHint("");
+          setLockoutRemainingSec(0);
           setPassword("");
         }}
       >

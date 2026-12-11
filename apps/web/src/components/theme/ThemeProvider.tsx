@@ -13,13 +13,10 @@ import {
 import {
   DEFAULT_THEME_MODE,
   THEME_STORAGE_KEY,
-  applyResolvedThemeToRoot,
-  getSystemPrefersDark,
   parseThemeMode,
   readStoredThemeMode,
   resolveAndApplyTheme,
   resolveTheme,
-  subscribeToSystemThemeChange,
   writeStoredThemeMode,
   type ResolvedTheme,
   type ThemeMode,
@@ -39,7 +36,7 @@ const ThemeContext = createContext<ThemeContextValue>({
   mode: DEFAULT_THEME_MODE,
   resolvedTheme: "light",
   mounted: false,
-  setMode: () => { },
+  setMode: () => {},
 });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -68,7 +65,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }, 220);
   }, []);
 
-  // Hydrate persisted mode safely after mount.
+  // Hydrate persisted mode safely after mount (converting any legacy "system" value to Light Mode).
   useEffect(() => {
     const stored = readStoredThemeMode();
     setModeState(stored);
@@ -82,25 +79,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Apply resolved palette whenever mode updates, and listen to OS changes ONLY in "system" mode.
   useEffect(() => {
     if (!mounted) return;
-
     setResolvedTheme(resolveAndApplyTheme(mode));
+  }, [mode, mounted]);
 
-    if (mode !== "system") {
-      return;
-    }
-
-    return subscribeToSystemThemeChange((prefersDark) => {
-      triggerSmoothTransition();
-      const nextResolved = resolveTheme("system", prefersDark);
-      applyResolvedThemeToRoot(nextResolved);
-      setResolvedTheme(nextResolved);
-    });
-  }, [mode, mounted, triggerSmoothTransition]);
-
-  // Synchronize explicit mode changes across tabs/windows without refresh.
+  // Synchronize explicit Light/Dark mode changes across tabs/windows without refresh.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const handleStorage = (event: StorageEvent) => {
@@ -108,7 +92,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       const nextMode = parseThemeMode(event.newValue);
       triggerSmoothTransition();
       setModeState(nextMode);
-      setResolvedTheme(resolveTheme(nextMode, getSystemPrefersDark()));
+      setResolvedTheme(resolveAndApplyTheme(nextMode));
     };
     window.addEventListener("storage", handleStorage);
     return () => window.removeEventListener("storage", handleStorage);
@@ -126,8 +110,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<ThemeContextValue>(
-    () => ({ mode, resolvedTheme, mounted, setMode }),
-    [mode, resolvedTheme, mounted, setMode],
+    () => ({ mode, resolvedTheme: resolveTheme(mode), mounted, setMode }),
+    [mode, mounted, setMode],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

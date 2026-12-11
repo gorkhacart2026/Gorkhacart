@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useAuthStore } from "../../store/authStore";
 import { useCartStore } from "../../store/cart-store";
 import { useRouter } from "next/navigation";
@@ -29,9 +29,52 @@ import {
   X,
   ExternalLink,
   ShoppingCart,
+  Camera,
+  Upload,
 } from "lucide-react";
 import Link from "next/link";
 import { NepalProvince } from "@/lib/customer-store";
+
+async function resizeAvatarFileToDataUrl(file: File): Promise<string> {
+  if (!["image/png", "image/jpeg", "image/jpg", "image/webp"].includes(file.type)) {
+    throw new Error("Please select a PNG, JPEG, or WebP image file.");
+  }
+  if (file.size > 4 * 1024 * 1024) {
+    throw new Error("Selected image is too large (max 4 MB before compression).");
+  }
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read selected image."));
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      if (typeof Image === "undefined") {
+        resolve(dataUrl);
+        return;
+      }
+      const img = new Image();
+      img.onerror = () => reject(new Error("Selected file is not a valid image."));
+      img.onload = () => {
+        const maxSize = 256;
+        const scale = Math.min(1, maxSize / Math.max(img.width || 1, img.height || 1));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 const NEPAL_PROVINCES: NepalProvince[] = [
   "Koshi",
@@ -97,6 +140,7 @@ interface CustomerProfileData {
   email: string;
   fullName: string;
   phone: string;
+  avatarUrl?: string | null;
   preferredLanguage: "ne" | "en";
   memberSince: string;
 }
@@ -126,15 +170,22 @@ interface WishlistItem {
 type TabType = "overview" | "addresses" | "orders" | "wishlist" | "returns" | "security";
 
 export default function ProfilePage() {
-  const { user, ready, logout } = useAuthStore();
+  const { user, ready, logout, updateUser } = useAuthStore();
   const { addItem } = useCartStore();
   const router = useRouter();
+  const routerRef = useRef(router);
+  routerRef.current = router;
 
   const [activeTab, setActiveTab] = useState<TabType>("overview");
 
   // Profile Form State
   const [profile, setProfile] = useState<CustomerProfileData | null>(null);
   const [fullName, setFullName] = useState("");
+  const [emailInput, setEmailInput] = useState("");
+  const [emailConfirmPassword, setEmailConfirmPassword] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarUrlDraft, setAvatarUrlDraft] = useState("");
+  const [showAvatarUrlInput, setShowAvatarUrlInput] = useState(false);
   const [phone, setPhone] = useState("");
   const [language, setLanguage] = useState<"ne" | "en">("en");
   const [profileSaving, setProfileSaving] = useState(false);
@@ -184,6 +235,7 @@ export default function ProfilePage() {
   const [loadingWishlist, setLoadingWishlist] = useState(false);
 
   // Password Change State
+  const [currentPasswordForChange, setCurrentPasswordForChange] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordSaving, setPasswordSaving] = useState(false);
@@ -200,9 +252,14 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!ready) return;
     if (!user || user.role !== "customer") {
-      router.replace("/login");
+      routerRef.current.replace("/login");
       return;
     }
+
+    const activeUserId = user.id;
+    const fallbackName = user.name;
+    const fallbackEmail = user.email;
+    const fallbackAvatar = user.avatarUrl ?? null;
 
     // Fetch Profile
     fetch("/api/user/profile", { cache: "no-store" })
@@ -210,15 +267,28 @@ export default function ProfilePage() {
       .then((data) => {
         if (data?.profile) {
           setProfile(data.profile);
-          setFullName(data.profile.fullName || user.name || "");
+          setFullName(data.profile.fullName || fallbackName || "");
+          setEmailInput(data.profile.email || fallbackEmail || "");
           setPhone(data.profile.phone || "");
+          setAvatarUrl(data.profile.avatarUrl ?? null);
           setLanguage(data.profile.preferredLanguage || "en");
+          updateUser({
+            name: data.profile.fullName || fallbackName,
+            email: data.profile.email || fallbackEmail,
+            phone: data.profile.phone || null,
+            avatarUrl: data.profile.avatarUrl ?? null,
+            preferredLanguage: data.profile.preferredLanguage || "en",
+          });
         } else {
-          setFullName(user.name || "");
+          setFullName(fallbackName || "");
+          setEmailInput(fallbackEmail || "");
+          setAvatarUrl(fallbackAvatar);
         }
       })
       .catch(() => {
-        setFullName(user.name || "");
+        setFullName(fallbackName || "");
+        setEmailInput(fallbackEmail || "");
+        setAvatarUrl(fallbackAvatar);
       });
 
     // Fetch Addresses
@@ -266,8 +336,13 @@ export default function ProfilePage() {
       })
       .catch(() => { });
 
-    return () => controller.abort();
-  }, [user, ready, router]);
+    return () => {
+      void activeUserId;
+      controller.abort();
+    };
+    // Depend only on user identity primitives so router/user reference churn never loops fetches.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user?.role, ready]);
 
   // Sync hash to active tab (e.g. #orders, #wishlist from navigation dropdown)
   useEffect(() => {
@@ -283,11 +358,63 @@ export default function ProfilePage() {
     return () => window.removeEventListener("hashchange", updateTabFromHash);
   }, []);
 
+  // Avatar Upload & Profile Update Handlers
+  const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setProfileMessage(null);
+    try {
+      const compressed = await resizeAvatarFileToDataUrl(file);
+      setAvatarUrl(compressed);
+      setProfileMessage({
+        type: "success",
+        text: "Photo ready. Click \"Save Profile Changes\" to store it to your account.",
+      });
+    } catch (err) {
+      setProfileMessage({
+        type: "error",
+        text: err instanceof Error ? err.message : "Failed to load selected image.",
+      });
+    }
+  };
+
+  const handleApplyAvatarUrl = () => {
+    const trimmed = avatarUrlDraft.trim();
+    if (!trimmed) return;
+    setAvatarUrl(trimmed);
+    setAvatarUrlDraft("");
+    setShowAvatarUrlInput(false);
+    setProfileMessage({
+      type: "success",
+      text: "Image link attached. Click \"Save Profile Changes\" to store it to your account.",
+    });
+  };
+
+  const handleRemoveAvatar = () => {
+    setAvatarUrl(null);
+    setAvatarUrlDraft("");
+    setShowAvatarUrlInput(false);
+  };
+
   // Profile Update Handler
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setProfileSaving(true);
     setProfileMessage(null);
+
+    const activeEmail = (profile?.email || user?.email || "").trim().toLowerCase();
+    const trimmedNextEmail = emailInput.trim().toLowerCase();
+    const emailChanged = Boolean(trimmedNextEmail && trimmedNextEmail !== activeEmail);
+
+    if (emailChanged && !emailConfirmPassword) {
+      setProfileSaving(false);
+      setProfileMessage({
+        type: "error",
+        text: "Please enter your current password to confirm changing your email address.",
+      });
+      return;
+    }
 
     try {
       const res = await fetch("/api/user/profile", {
@@ -297,12 +424,33 @@ export default function ProfilePage() {
           fullName,
           phone,
           preferredLanguage: language,
+          avatarUrl,
+          ...(emailChanged
+            ? {
+                email: trimmedNextEmail,
+                currentPassword: emailConfirmPassword,
+                confirmEmailChange: true,
+              }
+            : {}),
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to update profile.");
       setProfile(data.profile);
-      setProfileMessage({ type: "success", text: "Profile details updated successfully." });
+      setFullName(data.profile.fullName || fullName);
+      setEmailInput(data.profile.email || activeEmail);
+      setPhone(data.profile.phone || "");
+      setAvatarUrl(data.profile.avatarUrl ?? null);
+      setLanguage(data.profile.preferredLanguage || language);
+      setEmailConfirmPassword("");
+      updateUser({
+        name: data.profile.fullName,
+        email: data.profile.email,
+        phone: data.profile.phone || null,
+        avatarUrl: data.profile.avatarUrl ?? null,
+        preferredLanguage: data.profile.preferredLanguage,
+      });
+      setProfileMessage({ type: "success", text: "Profile details updated and saved to your account." });
     } catch (err) {
       setProfileMessage({
         type: "error",
@@ -431,10 +579,14 @@ export default function ProfilePage() {
       const res = await fetch("/api/auth/reset-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: newPassword }),
+        body: JSON.stringify({
+          password: newPassword,
+          ...(currentPasswordForChange ? { currentPassword: currentPasswordForChange } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to update password.");
+      setCurrentPasswordForChange("");
       setNewPassword("");
       setConfirmPassword("");
       setPasswordFeedback({ type: "success", text: "Password successfully updated." });
@@ -564,12 +716,20 @@ export default function ProfilePage() {
 
       {/* Top Profile Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 pb-6 border-b border-border-default">
-        <div className="flex items-center gap-4">
-          <div className="w-16 h-16 bg-accent-info rounded-full flex items-center justify-center text-text-inverse text-2xl font-bold shadow-md">
-            {fullName ? fullName.charAt(0).toUpperCase() : user.name ? user.name.charAt(0).toUpperCase() : "U"}
-          </div>
-          <div>
-            <div className="flex items-center gap-2 mb-1">
+        <div className="flex items-center gap-4 min-w-0">
+          {avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt={`${fullName || user.name || "Customer"} profile photo`}
+              className="w-16 h-16 rounded-full object-cover border-2 border-border-default shadow-md shrink-0 bg-surface-secondary"
+            />
+          ) : (
+            <div className="w-16 h-16 bg-accent-info rounded-full flex items-center justify-center text-text-inverse text-2xl font-bold shadow-md shrink-0">
+              {fullName ? fullName.charAt(0).toUpperCase() : user.name ? user.name.charAt(0).toUpperCase() : "U"}
+            </div>
+          )}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 mb-1">
               <span className="text-xs font-bold uppercase tracking-wider bg-surface-info-soft text-text-info px-2.5 py-0.5 rounded-full border border-border-default">
                 Verified Customer 🇳🇵
               </span>
@@ -577,9 +737,18 @@ export default function ProfilePage() {
                 Gorkhacart Club
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary">{fullName || user.name || "Nepali Shopper"}</h1>
-            <p className="text-xs text-text-secondary flex items-center gap-1.5 mt-0.5">
-              <Mail size={13} className="text-text-muted" /> {user.email}
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary truncate">{fullName || user.name || "Nepali Shopper"}</h1>
+            <p className="text-xs text-text-secondary flex flex-wrap items-center gap-1.5 mt-0.5">
+              <Mail size={13} className="text-text-muted shrink-0" />
+              <span className="truncate">{profile?.email || user.email}</span>
+              {phone && (
+                <>
+                  <span className="text-text-muted">•</span>
+                  <span className="flex items-center gap-1">
+                    <Phone size={12} className="text-text-muted" /> {phone}
+                  </span>
+                </>
+              )}
               {profile?.memberSince && (
                 <>
                   <span className="text-text-muted">•</span>
@@ -610,7 +779,7 @@ export default function ProfilePage() {
             : "text-text-secondary hover:bg-surface-secondary"
             }`}
         >
-          <User size={15} /> Personal Details
+          <User size={15} /> Your Profile
         </button>
         <button
           onClick={() => setActiveTab("addresses")}
@@ -619,7 +788,7 @@ export default function ProfilePage() {
             : "text-text-secondary hover:bg-surface-secondary"
             }`}
         >
-          <MapPin size={15} /> Delivery Addresses ({addresses.length})
+          <MapPin size={15} /> Saved Addresses ({addresses.length})
         </button>
         <button
           id="orders"
@@ -629,7 +798,7 @@ export default function ProfilePage() {
             : "text-text-secondary hover:bg-surface-secondary"
             }`}
         >
-          <Package size={15} /> My Orders ({orders.length})
+          <Package size={15} /> Your Orders ({orders.length})
         </button>
         <button
           id="wishlist"
@@ -639,7 +808,7 @@ export default function ProfilePage() {
             : "text-text-secondary hover:bg-surface-secondary"
             }`}
         >
-          <Heart size={15} /> Wishlist ({wishlist.length})
+          <Heart size={15} /> Your Wishlist ({wishlist.length})
         </button>
         <button
           id="returns"
@@ -659,129 +828,391 @@ export default function ProfilePage() {
             : "text-text-secondary hover:bg-surface-secondary"
             }`}
         >
-          <ShieldCheck size={15} /> Security &amp; Privacy
+          <ShieldCheck size={15} /> Account Security
         </button>
       </div>
 
       {/* TAB CONTENT */}
 
-      {/* 1. PERSONAL DETAILS TAB */}
+      {/* 1. CLIENT DASHBOARD CARDS & PROFILE MANAGEMENT TAB */}
       {activeTab === "overview" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-8 space-y-6">
-            <div className="bg-surface-primary rounded-xl shadow-sm border border-border-default p-6">
-              <h2 className="text-lg font-bold text-text-primary mb-4 pb-3 border-b border-border-subtle flex items-center gap-2">
-                <User className="text-text-info" size={20} /> Personal Profile Details
-              </h2>
-
-              {profileMessage && (
-                <div
-                  role="alert"
-                  className={`p-3 mb-4 rounded-lg text-xs font-medium border ${profileMessage.type === "success"
-                    ? "bg-surface-success-soft text-text-success border-border-default"
-                    : "bg-surface-danger-soft text-text-danger border-border-default"
-                    }`}
-                >
-                  {profileMessage.text}
+        <div className="space-y-8">
+          {/* Accented Client Hub Summary Cards */}
+          <section aria-label="Account overview cards" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {/* Soft Blue — Your Orders */}
+            <div className="gk-card-accent-blue rounded-xl border p-5 flex flex-col justify-between gap-4 transition-all hover:shadow-md">
+              <div className="flex items-start justify-between gap-3">
+                <div className="gk-icon-accent-blue w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+                  <Package size={20} aria-hidden="true" />
                 </div>
-              )}
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-surface-primary/80 text-text-primary border border-border-default">
+                  {orders.length === 0 ? "No orders yet" : `${orders.length} ${orders.length === 1 ? "order" : "orders"}`}
+                </span>
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-base font-bold text-text-primary">Your Orders</h2>
+                <p className="text-xs text-text-secondary leading-relaxed">
+                  Track your purchases and stay updated on their delivery.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab("orders")}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary hover:text-text-info transition-colors self-start"
+              >
+                <span>{orders.length === 0 ? "Check order status" : "Track your orders"}</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
 
-              <form onSubmit={handleSaveProfile} className="space-y-4">
-                <div>
-                  <label htmlFor="profile-fullname" className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1">
-                    Full Name *
-                  </label>
-                  <input
-                    id="profile-fullname"
-                    type="text"
-                    required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Enter your full name"
-                    className="w-full text-sm px-3.5 py-2.5 rounded-lg border border-input-border bg-input-background text-text-primary placeholder:text-placeholder-text focus:border-focus-ring focus:ring-1 focus:ring-focus-ring outline-none"
-                  />
+            {/* Muted Purple — Your Profile */}
+            <div className="gk-card-accent-purple rounded-xl border p-5 flex flex-col justify-between gap-4 transition-all hover:shadow-md">
+              <div className="flex items-start justify-between gap-3">
+                <div className="gk-icon-accent-purple w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+                  <User size={20} aria-hidden="true" />
                 </div>
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-surface-primary/80 text-text-primary border border-border-default">
+                  {phone ? "Details complete" : "Add phone"}
+                </span>
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-base font-bold text-text-primary">Your Profile</h2>
+                <p className="text-xs text-text-secondary leading-relaxed">
+                  Keep your personal information and preferences up to date.
+                </p>
+              </div>
+              <a
+                href="#profile-management-form"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary hover:text-text-info transition-colors self-start"
+              >
+                <span>Update personal details</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </a>
+            </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="profile-email" className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1">
-                      Account Email (Verified)
-                    </label>
-                    <input
-                      id="profile-email"
-                      type="email"
-                      disabled
-                      value={user.email}
-                      className="w-full text-sm px-3.5 py-2.5 rounded-lg border border-border-subtle bg-surface-secondary text-text-muted cursor-not-allowed outline-none"
-                    />
-                    <span className="block text-[11px] text-text-muted mt-1">Managed via Supabase Auth</span>
+            {/* Teal — Saved Addresses */}
+            <div className="gk-card-accent-teal rounded-xl border p-5 flex flex-col justify-between gap-4 transition-all hover:shadow-md">
+              <div className="flex items-start justify-between gap-3">
+                <div className="gk-icon-accent-teal w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+                  <MapPin size={20} aria-hidden="true" />
+                </div>
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-surface-primary/80 text-text-primary border border-border-default">
+                  {addresses.length === 0 ? "None saved" : `${addresses.length} saved`}
+                </span>
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-base font-bold text-text-primary">Saved Addresses</h2>
+                <p className="text-xs text-text-secondary leading-relaxed">
+                  Manage your delivery locations for a smoother checkout.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab("addresses")}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary hover:text-text-info transition-colors self-start"
+              >
+                <span>{addresses.length === 0 ? "Add a delivery address" : "Manage delivery addresses"}</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Soft Green — Your Wishlist */}
+            <div className="gk-card-accent-green rounded-xl border p-5 flex flex-col justify-between gap-4 transition-all hover:shadow-md">
+              <div className="flex items-start justify-between gap-3">
+                <div className="gk-icon-accent-green w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+                  <Heart size={20} aria-hidden="true" />
+                </div>
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-surface-primary/80 text-text-primary border border-border-default">
+                  {wishlist.length === 0 ? "Empty list" : `${wishlist.length} ${wishlist.length === 1 ? "item" : "items"}`}
+                </span>
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-base font-bold text-text-primary">Your Wishlist</h2>
+                <p className="text-xs text-text-secondary leading-relaxed">
+                  Keep track of the products you love and revisit them anytime.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab("wishlist")}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary hover:text-text-info transition-colors self-start"
+              >
+                <span>{wishlist.length === 0 ? "Explore saved items" : "View wishlist items"}</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Warm Amber — Returns & Refunds */}
+            <div className="gk-card-accent-amber rounded-xl border p-5 flex flex-col justify-between gap-4 transition-all hover:shadow-md">
+              <div className="flex items-start justify-between gap-3">
+                <div className="gk-icon-accent-amber w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+                  <RotateCcw size={20} aria-hidden="true" />
+                </div>
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-surface-primary/80 text-text-primary border border-border-default">
+                  {returnsList.length === 0 ? "No active returns" : `${returnsList.length} active`}
+                </span>
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-base font-bold text-text-primary">Returns &amp; Refunds</h2>
+                <p className="text-xs text-text-secondary leading-relaxed">
+                  Request hassle-free replacements and follow inspection updates clearly.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab("returns")}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary hover:text-text-info transition-colors self-start"
+              >
+                <span>Review returns &amp; refunds</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Muted Rose — Account Security */}
+            <div className="gk-card-accent-rose rounded-xl border p-5 flex flex-col justify-between gap-4 transition-all hover:shadow-md">
+              <div className="flex items-start justify-between gap-3">
+                <div className="gk-icon-accent-rose w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+                  <ShieldCheck size={20} aria-hidden="true" />
+                </div>
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-surface-primary/80 text-text-primary border border-border-default">
+                  Protected
+                </span>
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-base font-bold text-text-primary">Account Security</h2>
+                <p className="text-xs text-text-secondary leading-relaxed">
+                  Update your password, guard login access, and control account privacy.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab("security")}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary hover:text-text-info transition-colors self-start"
+              >
+                <span>Manage password &amp; privacy</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </section>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="lg:col-span-8 space-y-6">
+              <div id="profile-management-form" className="bg-surface-primary rounded-xl shadow-sm border border-border-default p-6">
+                <h2 className="text-lg font-bold text-text-primary mb-1 flex items-center gap-2">
+                  <User className="text-text-info" size={20} /> Your Profile Settings
+                </h2>
+                <p className="text-xs text-text-secondary mb-4 pb-3 border-b border-border-subtle">
+                  Keep your personal information, photo, contact phone, and sign-in email up to date.
+                </p>
+
+                {profileMessage && (
+                  <div
+                    role="alert"
+                    className={`p-3 mb-4 rounded-lg text-xs font-medium border ${profileMessage.type === "success"
+                      ? "bg-surface-success-soft text-text-success border-border-default"
+                      : "bg-surface-danger-soft text-text-danger border-border-default"
+                      }`}
+                  >
+                    {profileMessage.text}
+                  </div>
+                )}
+
+                <form onSubmit={handleSaveProfile} className="space-y-5">
+                  {/* Profile Picture / Avatar Section */}
+                  <div className="p-4 rounded-xl bg-surface-secondary border border-border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                      {avatarUrl ? (
+                        <img
+                          src={avatarUrl}
+                          alt="Profile picture preview"
+                          className="w-16 h-16 rounded-full object-cover border-2 border-border-default shrink-0"
+                        />
+                      ) : (
+                        <div className="w-16 h-16 rounded-full bg-accent-info/20 border border-border-default flex items-center justify-center text-text-info text-xl font-bold shrink-0">
+                          {fullName ? fullName.charAt(0).toUpperCase() : "U"}
+                        </div>
+                      )}
+                      <div>
+                        <p className="text-xs font-bold text-text-primary">Profile Picture</p>
+                        <p className="text-xs text-text-secondary">
+                          Upload a PNG, JPEG, or WebP photo or provide a secure image URL.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default bg-surface-primary hover:bg-surface-elevated text-xs font-semibold text-text-primary transition-colors">
+                        <Upload size={13} aria-hidden="true" />
+                        <span>Upload Photo</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={handleAvatarFileChange}
+                          className="sr-only"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowAvatarUrlInput((prev) => !prev)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default bg-surface-primary hover:bg-surface-elevated text-xs font-semibold text-text-secondary transition-colors"
+                      >
+                        <Camera size={13} aria-hidden="true" />
+                        <span>Use URL</span>
+                      </button>
+                      {avatarUrl && (
+                        <button
+                          type="button"
+                          onClick={handleRemoveAvatar}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border-default text-xs font-semibold text-text-danger hover:bg-surface-danger-soft transition-colors"
+                        >
+                          <Trash2 size={12} aria-hidden="true" />
+                          <span>Remove</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
 
+                  {showAvatarUrlInput && (
+                    <div className="flex flex-col sm:flex-row gap-2 p-3 rounded-xl bg-surface-secondary border border-border-default">
+                      <input
+                        type="url"
+                        value={avatarUrlDraft}
+                        onChange={(e) => setAvatarUrlDraft(e.target.value)}
+                        placeholder="https://example.com/avatar.jpg"
+                        className="flex-1 text-xs px-3 py-2 rounded-lg border border-input-border bg-input-background text-text-primary placeholder:text-placeholder-text focus:border-focus-ring outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleApplyAvatarUrl}
+                        className="px-3.5 py-2 rounded-lg bg-accent-info text-text-inverse text-xs font-bold hover:opacity-90 transition-opacity"
+                      >
+                        Apply Photo
+                      </button>
+                    </div>
+                  )}
+
                   <div>
-                    <label htmlFor="profile-phone" className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1">
-                      Nepal Phone (+977)
+                    <label htmlFor="profile-fullname" className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1">
+                      Full Name *
                     </label>
                     <input
-                      id="profile-phone"
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="98XXXXXXXX"
+                      id="profile-fullname"
+                      type="text"
+                      required
+                      minLength={2}
+                      maxLength={100}
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="Enter your full name"
                       className="w-full text-sm px-3.5 py-2.5 rounded-lg border border-input-border bg-input-background text-text-primary placeholder:text-placeholder-text focus:border-focus-ring focus:ring-1 focus:ring-focus-ring outline-none"
                     />
-                    <span className="block text-[11px] text-text-muted mt-1">Used for parcel delivery notifications</span>
                   </div>
-                </div>
 
-                <div>
-                  <label htmlFor="profile-language" className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1">
-                    Preferred Language
-                  </label>
-                  <select
-                    id="profile-language"
-                    value={language}
-                    onChange={(e) => setLanguage(e.target.value as "ne" | "en")}
-                    className="w-full text-sm px-3.5 py-2.5 rounded-lg border border-input-border bg-input-background text-text-primary focus:border-focus-ring focus:ring-1 focus:ring-focus-ring outline-none"
-                  >
-                    <option value="en">English (Default)</option>
-                    <option value="ne">नेपाली (Nepali)</option>
-                  </select>
-                </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="profile-email" className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1">
+                        Email Address *
+                      </label>
+                      <input
+                        id="profile-email"
+                        type="email"
+                        required
+                        value={emailInput}
+                        onChange={(e) => setEmailInput(e.target.value)}
+                        placeholder="you@example.com"
+                        className="w-full text-sm px-3.5 py-2.5 rounded-lg border border-input-border bg-input-background text-text-primary placeholder:text-placeholder-text focus:border-focus-ring focus:ring-1 focus:ring-focus-ring outline-none"
+                      />
+                      <span className="block text-[11px] text-text-muted mt-1">
+                        Password confirmation required when changing your email
+                      </span>
+                    </div>
 
-                <div className="pt-2 flex justify-end">
-                  <button
-                    type="submit"
-                    disabled={profileSaving}
-                    className="px-5 py-2.5 btn-primary-orange disabled:opacity-60 rounded-lg text-xs font-bold transition-colors shadow-xs flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-focus-ring focus:outline-none"
-                  >
-                    {profileSaving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
-                    <span>{profileSaving ? "Saving..." : "Save Profile Changes"}</span>
-                  </button>
-                </div>
-              </form>
+                    <div>
+                      <label htmlFor="profile-phone" className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1">
+                        Nepal Phone (+977)
+                      </label>
+                      <input
+                        id="profile-phone"
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="98XXXXXXXX"
+                        className="w-full text-sm px-3.5 py-2.5 rounded-lg border border-input-border bg-input-background text-text-primary placeholder:text-placeholder-text focus:border-focus-ring focus:ring-1 focus:ring-focus-ring outline-none"
+                      />
+                      <span className="block text-[11px] text-text-muted mt-1">Used for parcel delivery updates &amp; coordination</span>
+                    </div>
+                  </div>
+
+                  {emailInput.trim().toLowerCase() !== (profile?.email || user.email || "").trim().toLowerCase() && (
+                    <div className="p-3.5 rounded-xl bg-surface-warning-soft border border-border-default space-y-2">
+                      <label htmlFor="profile-email-password" className="block text-xs font-bold text-text-warning">
+                        Confirm Current Password to Change Email *
+                      </label>
+                      <input
+                        id="profile-email-password"
+                        type="password"
+                        required
+                        value={emailConfirmPassword}
+                        onChange={(e) => setEmailConfirmPassword(e.target.value)}
+                        placeholder="Enter your current password to verify email change"
+                        className="w-full text-sm px-3.5 py-2 rounded-lg border border-input-border bg-input-background text-text-primary placeholder:text-placeholder-text focus:border-focus-ring outline-none"
+                      />
+                    </div>
+                  )}
+
+                  <div>
+                    <label htmlFor="profile-language" className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1">
+                      Preferred Language
+                    </label>
+                    <select
+                      id="profile-language"
+                      value={language}
+                      onChange={(e) => setLanguage(e.target.value as "ne" | "en")}
+                      className="w-full text-sm px-3.5 py-2.5 rounded-lg border border-input-border bg-input-background text-text-primary focus:border-focus-ring focus:ring-1 focus:ring-focus-ring outline-none"
+                    >
+                      <option value="en">English (Default)</option>
+                      <option value="ne">नेपाली (Nepali)</option>
+                    </select>
+                  </div>
+
+                  <div className="pt-2 flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={profileSaving}
+                      className="px-5 py-2.5 btn-primary-orange disabled:opacity-60 rounded-lg text-xs font-bold transition-colors shadow-xs flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-focus-ring focus:outline-none"
+                    >
+                      {profileSaving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
+                      <span>{profileSaving ? "Saving Changes..." : "Save Profile Changes"}</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
-          </div>
 
-          <div className="lg:col-span-4 space-y-6">
-            <div className="bg-surface-primary rounded-xl shadow-sm border border-border-default p-6 space-y-4">
-              <h3 className="text-sm font-bold text-text-primary uppercase tracking-wider flex items-center gap-1.5">
-                <Shield size={16} className="text-text-info" /> Account Trust &amp; Isolation
-              </h3>
-              <p className="text-xs text-text-secondary leading-relaxed">
-                Your customer account is strictly isolated. All orders, delivery addresses, and personal details belong solely to your verified Supabase user identity.
-              </p>
-              <div className="p-3 bg-surface-secondary space-y-2 text-xs text-text-secondary">
-                <div className="flex justify-between">
-                  <span className="text-text-secondary">Account Type:</span>
-                  <span className="font-semibold text-text-primary">Customer Shopper</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-text-secondary">Security Encryption:</span>
-                  <span className="font-semibold text-text-success">AES-256-GCM Sealed</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-text-secondary">Administrative Access:</span>
-                  <span className="font-semibold text-text-secondary">Isolated &amp; Blocked (403)</span>
+            <div className="lg:col-span-4 space-y-6">
+              <div className="gk-card-accent-purple rounded-xl shadow-sm border p-6 space-y-4">
+                <h3 className="text-sm font-bold text-text-primary uppercase tracking-wider flex items-center gap-2">
+                  <span className="gk-icon-accent-purple w-7 h-7 rounded-lg inline-flex items-center justify-center">
+                    <Shield size={15} aria-hidden="true" />
+                  </span>
+                  Account Trust &amp; Sync
+                </h3>
+                <p className="text-xs text-text-secondary leading-relaxed">
+                  Your profile, contact phone, and delivery addresses are stored securely in your private account and stay synchronized across devices and checkouts.
+                </p>
+                <div className="p-3 rounded-lg bg-surface-primary/80 border border-border-subtle space-y-2 text-xs text-text-secondary">
+                  <div className="flex justify-between">
+                    <span>Account Status:</span>
+                    <span className="font-semibold text-text-success">Verified Customer</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Session Protection:</span>
+                    <span className="font-semibold text-text-primary">AES-256-GCM Sealed</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Login Lockout Guard:</span>
+                    <span className="font-semibold text-text-info">3-Attempt Protection</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -795,10 +1226,10 @@ export default function ProfilePage() {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-surface-primary rounded-xl shadow-sm border border-border-default p-6">
             <div>
               <h2 className="text-lg font-bold text-text-primary flex items-center gap-2">
-                <MapPin className="text-text-info" size={20} /> Saved Delivery Addresses (Nepal)
+                <MapPin className="text-text-info" size={20} /> Saved Addresses
               </h2>
               <p className="text-xs text-text-secondary mt-1">
-                Manage your home, office, and regional delivery locations for faster checkout across Nepal.
+                Manage your delivery locations for a smoother checkout across Nepal.
               </p>
             </div>
             <button
@@ -903,10 +1334,10 @@ export default function ProfilePage() {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 pb-4 border-b border-border-subtle">
             <div>
               <h2 className="text-lg font-bold text-text-primary flex items-center gap-2">
-                <Package className="text-text-info" size={20} /> My Orders &amp; Shipment Tracking
+                <Package className="text-text-info" size={20} /> Your Orders
               </h2>
               <p className="text-xs text-text-secondary">
-                Track your active parcels across Nepal with genuine fulfillment milestones.
+                Track your purchases and stay updated on their delivery.
               </p>
             </div>
             <Link
@@ -1053,10 +1484,10 @@ export default function ProfilePage() {
           <div className="flex items-center justify-between pb-4 border-b border-border-subtle">
             <div>
               <h2 className="text-lg font-bold text-text-primary flex items-center gap-2">
-                <Heart className="text-text-danger" size={20} /> Saved Wishlist
+                <Heart className="text-text-danger" size={20} /> Your Wishlist
               </h2>
               <p className="text-xs text-text-secondary">
-                Favorite items saved for fast ordering.
+                Keep track of the products you love and revisit them anytime.
               </p>
             </div>
             <Link
@@ -1193,6 +1624,21 @@ export default function ProfilePage() {
               )}
 
               <form onSubmit={handleChangePassword} className="space-y-4">
+                <div>
+                  <label htmlFor="sec-current-password" className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1">
+                    Current Password (Optional if using reset link)
+                  </label>
+                  <input
+                    id="sec-current-password"
+                    type="password"
+                    maxLength={72}
+                    value={currentPasswordForChange}
+                    onChange={(e) => setCurrentPasswordForChange(e.target.value)}
+                    placeholder="Verify your current password"
+                    className="w-full text-sm px-3.5 py-2.5 rounded-lg border border-input-border bg-input-background text-text-primary placeholder:text-placeholder-text focus:border-focus-ring focus:ring-1 focus:ring-focus-ring outline-none"
+                  />
+                </div>
+
                 <div>
                   <label htmlFor="sec-new-password" className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1">
                     New Password (Min 8 Characters) *

@@ -17,7 +17,7 @@ function parseCssVariables(block: string): Record<string, string> {
   return vars;
 }
 
-function parseColorRgb(color: string, baseHex = "#111827"): [number, number, number] {
+function parseColorRgb(color: string, baseHex = "#162032"): [number, number, number] {
   const trimmed = color.trim();
   if (trimmed.startsWith("#")) {
     const normalized = trimmed.slice(1);
@@ -67,7 +67,7 @@ function contrastRatio(fg: string, bg: string, backdrop?: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-describe("ThemeSelector interaction, keyboard & accessibility", () => {
+describe("ThemeSelector interaction, keyboard & accessibility (Light & Dark only)", () => {
   beforeEach(() => {
     localStorage.clear();
     document.documentElement.dataset.theme = "";
@@ -86,7 +86,7 @@ describe("ThemeSelector interaction, keyboard & accessibility", () => {
     vi.unstubAllGlobals();
   });
 
-  it("renders Light, Dark, System buttons with proper ARIA state and immediate updates", () => {
+  it("renders only Light and Dark buttons (no System option) with proper ARIA state", () => {
     render(
       <ThemeProvider>
         <ThemeSelector />
@@ -98,21 +98,20 @@ describe("ThemeSelector interaction, keyboard & accessibility", () => {
 
     const lightBtn = screen.getByRole("button", { name: /light theme/i });
     const darkBtn = screen.getByRole("button", { name: /dark theme/i });
-    const systemBtn = screen.getByRole("button", { name: /system theme/i });
+    expect(screen.queryByRole("button", { name: /system theme/i })).toBeNull();
 
-    expect(systemBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(lightBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(lightBtn.getAttribute("aria-pressed")).toBe("true");
     expect(darkBtn.getAttribute("aria-pressed")).toBe("false");
 
     fireEvent.click(darkBtn);
     expect(darkBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(systemBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(lightBtn.getAttribute("aria-pressed")).toBe("false");
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(group.textContent).toContain("Theme switched to Dark");
   });
 
-  it("supports Left, Right, Home, and End keyboard navigation across theme options", () => {
+  it("supports Left, Right, Home, and End keyboard navigation across Light and Dark options", () => {
     render(
       <ThemeProvider>
         <ThemeSelector />
@@ -121,24 +120,23 @@ describe("ThemeSelector interaction, keyboard & accessibility", () => {
 
     const lightBtn = screen.getByRole("button", { name: /light theme/i });
     const darkBtn = screen.getByRole("button", { name: /dark theme/i });
-    const systemBtn = screen.getByRole("button", { name: /system theme/i });
-
-    fireEvent.keyDown(systemBtn, { key: "ArrowRight" });
-    expect(lightBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(document.documentElement.dataset.theme).toBe("light");
 
     fireEvent.keyDown(lightBtn, { key: "ArrowRight" });
     expect(darkBtn.getAttribute("aria-pressed")).toBe("true");
     expect(document.documentElement.dataset.theme).toBe("dark");
 
-    fireEvent.keyDown(darkBtn, { key: "ArrowLeft" });
+    fireEvent.keyDown(darkBtn, { key: "ArrowRight" });
+    expect(lightBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(document.documentElement.dataset.theme).toBe("light");
+
+    fireEvent.keyDown(lightBtn, { key: "ArrowLeft" });
+    expect(darkBtn.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.keyDown(darkBtn, { key: "Home" });
     expect(lightBtn.getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.keyDown(lightBtn, { key: "End" });
-    expect(systemBtn.getAttribute("aria-pressed")).toBe("true");
-
-    fireEvent.keyDown(systemBtn, { key: "Home" });
-    expect(lightBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(darkBtn.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("preserves accessible labels in compact mode", () => {
@@ -151,7 +149,7 @@ describe("ThemeSelector interaction, keyboard & accessibility", () => {
     expect(darkBtn.getAttribute("title")).toContain("Dark");
   });
 
-  it("slides the active indicator box smoothly across Light, Dark, and System slots inside one card", () => {
+  it("slides the active indicator box cleanly across Light and Dark slots", () => {
     render(
       <ThemeProvider>
         <ThemeSelector />
@@ -159,26 +157,53 @@ describe("ThemeSelector interaction, keyboard & accessibility", () => {
     );
 
     const slider = screen.getByTestId("theme-selector-slider");
-    expect(slider.style.transform).toBe("translateX(200%)");
-
-    fireEvent.click(screen.getByRole("button", { name: /light theme/i }));
     expect(slider.style.transform).toBe("translateX(0%)");
 
     fireEvent.click(screen.getByRole("button", { name: /dark theme/i }));
     expect(slider.style.transform).toBe("translateX(100%)");
 
-    fireEvent.click(screen.getByRole("button", { name: /system theme/i }));
-    expect(slider.style.transform).toBe("translateX(200%)");
+    fireEvent.click(screen.getByRole("button", { name: /light theme/i }));
+    expect(slider.style.transform).toBe("translateX(0%)");
   });
 });
 
-describe("Theme design tokens WCAG 2.2 AA contrast & tokenized UI primitives", () => {
+describe("Theme design tokens WCAG 2.2 AA contrast & elevated dark surfaces", () => {
   const cssPath = path.resolve(__dirname, "../../../app/globals.css");
   const css = fs.readFileSync(cssPath, "utf8");
   const lightBlock = css.match(/:root\s*\{([\s\S]*?)\r?\n\}/)?.[1] ?? "";
   const darkBlock = css.match(/html\[data-theme="dark"\]\s*\{([\s\S]*?)\r?\n\}/)?.[1] ?? "";
   const light = parseCssVariables(lightBlock);
   const dark = parseCssVariables(darkBlock);
+
+  it("provides visually distinct elevated surfaces in Dark Mode and card accent tokens", () => {
+    expect(dark["--surface-page"]).not.toBe(dark["--surface-primary"]);
+    expect(dark["--surface-primary"]).not.toBe(dark["--surface-secondary"]);
+    expect(dark["--surface-secondary"]).not.toBe(dark["--surface-elevated"]);
+
+    expect(relativeLuminance(dark["--surface-primary"])).toBeGreaterThan(
+      relativeLuminance(dark["--surface-page"])
+    );
+    expect(relativeLuminance(dark["--surface-secondary"])).toBeGreaterThan(
+      relativeLuminance(dark["--surface-primary"])
+    );
+    expect(relativeLuminance(dark["--surface-elevated"])).toBeGreaterThan(
+      relativeLuminance(dark["--surface-secondary"])
+    );
+
+    for (const accent of ["blue", "purple", "teal", "green", "amber", "rose"]) {
+      expect(dark[`--card-${accent}-bg`]).toBeTruthy();
+      expect(dark[`--card-${accent}-border`]).toBeTruthy();
+      expect(dark[`--card-${accent}-accent`]).toBeTruthy();
+      expect(
+        contrastRatio(
+          dark["--text-primary"],
+          dark[`--card-${accent}-bg`],
+          dark["--surface-primary"]
+        ),
+        `dark card ${accent} text contrast`
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 
   it("meets >= 4.5:1 text contrast and >= 3.0:1 UI border/focus contrast in Light and Dark themes", () => {
     expect(light["--surface-primary"]).toBeTruthy();

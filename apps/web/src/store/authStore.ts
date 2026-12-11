@@ -2,7 +2,16 @@ import { create } from "zustand";
 import type { SellerShop } from "@gorkhacart/shared";
 import { useCartStore } from "./cart-store";
 
-export interface User { id: string; name: string; email: string; role: string; shop?: SellerShop }
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  phone?: string | null;
+  avatarUrl?: string | null;
+  preferredLanguage?: string;
+  shop?: SellerShop;
+}
 export const PRESET_SELLER_SHOPS: SellerShop[] = [];
 
 interface AuthState {
@@ -13,6 +22,7 @@ interface AuthState {
   sellerShops: SellerShop[];
   isAuthPortalOpen: boolean;
   setAuth: (token: string | undefined, user: User, shop?: SellerShop) => void;
+  updateUser: (patch: Partial<User>) => void;
   setActiveShop: (shop: SellerShop) => void;
   addSellerShop: (shop: SellerShop) => void;
   refresh: () => Promise<void>;
@@ -52,6 +62,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       clearPrivateStorage();
     }
     set({ user, token: null, ready: true, activeShop: null, sellerShops: [], isAuthPortalOpen: false });
+  },
+
+  updateUser: (patch) => {
+    const current = get().user;
+    if (!current) return;
+    const changed = (Object.keys(patch) as Array<keyof User>).some(
+      (k) => patch[k] !== current[k]
+    );
+    if (!changed) return;
+    set({ user: { ...current, ...patch } });
   },
 
   // Admin-only form context; selecting a shop never changes account permissions.

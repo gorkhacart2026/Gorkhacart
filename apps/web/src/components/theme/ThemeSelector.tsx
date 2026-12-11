@@ -1,14 +1,12 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { useTheme, type ThemeMode } from "./ThemeProvider";
-import { getSystemPrefersDark, resolveTheme } from "@/lib/theme";
 
 const OPTIONS: ReadonlyArray<{ mode: ThemeMode; label: string; Icon: typeof Sun }> = [
   { mode: "light", label: "Light", Icon: Sun },
   { mode: "dark", label: "Dark", Icon: Moon },
-  { mode: "system", label: "System", Icon: Monitor },
 ];
 
 export function ThemeSelector({ compact = false }: { compact?: boolean }) {
@@ -17,13 +15,8 @@ export function ThemeSelector({ compact = false }: { compact?: boolean }) {
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const selectMode = (option: ThemeMode, label: string) => {
-    const resolved = resolveTheme(option, getSystemPrefersDark());
     setMode(option);
-    if (option === "system") {
-      setAnnouncement(`Theme switched to System preference (${resolved})`);
-    } else {
-      setAnnouncement(`Theme switched to ${label} mode`);
-    }
+    setAnnouncement(`Theme switched to ${label} mode`);
   };
 
   const handleKeyDown = (index: number, event: KeyboardEvent<HTMLButtonElement>) => {
@@ -52,17 +45,17 @@ export function ThemeSelector({ compact = false }: { compact?: boolean }) {
 
   return (
     <div
-      className="relative inline-grid grid-cols-3 items-center rounded-xl border border-border-default bg-surface-secondary p-1 shadow-2xs select-none"
+      className="relative inline-grid grid-cols-2 items-center rounded-xl border border-border-default bg-surface-secondary p-1 shadow-2xs select-none"
       role="group"
       aria-label="Theme preference"
     >
-      {/* Single sliding active card box transitioning smoothly across segments */}
+      {/* Sliding active indicator between Light and Dark modes */}
       <span
         aria-hidden="true"
         data-testid="theme-selector-slider"
         className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-lg bg-surface-primary border border-border-default shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
         style={{
-          width: "calc((100% - 0.5rem) / 3)",
+          width: "calc((100% - 0.5rem) / 2)",
           transform: `translateX(${activeIndex * 100}%)`,
         }}
       />
@@ -86,7 +79,7 @@ export function ThemeSelector({ compact = false }: { compact?: boolean }) {
             onKeyDown={(event) => handleKeyDown(index, event)}
             aria-pressed={isActive}
             aria-label={`${label} theme`}
-            title={`${label} theme`}
+            title={`${label} mode`}
             className={`relative z-10 flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs whitespace-nowrap transition-colors duration-200 ${
               compact ? "px-2" : "px-2.5 sm:px-3"
             } ${

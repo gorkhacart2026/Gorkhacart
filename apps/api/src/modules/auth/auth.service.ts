@@ -19,6 +19,26 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+const MAX_CLIENT_LOGIN_ATTEMPTS = 3;
+const CLIENT_LOCKOUT_MS = 30 * 60 * 1000;
+const CLIENT_LOCKOUT_MESSAGE =
+  "Your account has been temporarily locked due to multiple unsuccessful login attempts. Please try again after 30 minutes.";
+
+export class CustomerAccountLockedError extends Error {
+  lockedUntil: string;
+  remainingSeconds: number;
+
+  constructor(lockedUntil: Date, nowMs: number) {
+    super(CLIENT_LOCKOUT_MESSAGE);
+    this.name = "CustomerAccountLockedError";
+    this.lockedUntil = lockedUntil.toISOString();
+    this.remainingSeconds = Math.max(
+      1,
+      Math.ceil((lockedUntil.getTime() - nowMs) / 1000)
+    );
+  }
+}
+
 export class AuthService {
   static async signup(data: any) {
     const { email, password, name } = z.object({
@@ -77,17 +97,125 @@ export class AuthService {
       email: z.string().trim().toLowerCase().email(),
       password: z.string().min(1).max(72).refine(value => Buffer.byteLength(value, "utf8") <= 72, "Password is too long"),
     }).parse(data);
+
+    const protectedAdminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
     const user = await prisma.user.findUnique({ where: { email } });
-    if (!user || !user.isActive || user.role !== "CUSTOMER") {
+
+    // Never allow or lock non-customer (ADMIN / SELLER) accounts on customer login.
+    if (user && (!user.isActive || user.role !== "CUSTOMER")) {
+      throw new Error("Invalid credentials");
+    }
+
+    const supportsLockoutTx =
+      typeof (prisma as any).$transaction === "function" &&
+      (!protectedAdminEmail || email !== protectedAdminEmail);
+
+    if (supportsLockoutTx) {
+      const nowMs = Date.now();
+      const lockedUntil = await prisma.$transaction(async (tx: any) => {
+        const attempt = await tx.customerLoginAttempt?.findUnique?.({ where: { email } });
+        if (!attempt?.lockedUntil) return null;
+        if (attempt.lockedUntil.getTime() > nowMs) {
+          return attempt.lockedUntil as Date;
+        }
+        await tx.customerLoginAttempt.update({
+          where: { email },
+          data: { failedAttempts: 0, lockedUntil: null },
+        });
+        if (user) {
+          await tx.user.updateMany({
+            where: { email, role: "CUSTOMER" },
+            data: { failedLoginAttempts: 0, lockedUntil: null },
+          });
+        }
+        return null;
+      });
+      if (lockedUntil) {
+        throw new CustomerAccountLockedError(lockedUntil, nowMs);
+      }
+    }
+
+    if (!user) {
+      if (supportsLockoutTx) {
+        await this.recordFailedCustomerLogin(email, false);
+      }
       throw new Error("Invalid credentials");
     }
 
     const isMatch = await bcrypt.compare(password, user.passwordHash);
     if (!isMatch) {
+      if (supportsLockoutTx) {
+        await this.recordFailedCustomerLogin(email, true);
+      }
       throw new Error("Invalid credentials");
     }
 
+    if (supportsLockoutTx) {
+      await prisma.$transaction(async (tx: any) => {
+        await tx.customerLoginAttempt?.deleteMany?.({ where: { email } });
+        await tx.user.updateMany({
+          where: { email, role: "CUSTOMER" },
+          data: { failedLoginAttempts: 0, lockedUntil: null, lastFailedLoginAt: null },
+        });
+      });
+    }
+
     return this.generateToken(user);
+  }
+
+  private static async recordFailedCustomerLogin(email: string, hasCustomerUser: boolean) {
+    const now = new Date();
+    const nowMs = now.getTime();
+    const lockedUntil = await prisma.$transaction(async (tx: any) => {
+      await tx.$executeRaw`
+        INSERT INTO customer_login_attempts (email, failed_attempts, updated_at)
+        VALUES (${email}, 0, NOW())
+        ON CONFLICT (email) DO NOTHING
+      `;
+      const rows = (await tx.$queryRaw`
+        SELECT failed_attempts, locked_until
+        FROM customer_login_attempts
+        WHERE email = ${email}
+        FOR UPDATE
+      `) as Array<{ failed_attempts: number; locked_until: Date | null }>;
+      const current = rows[0] ?? { failed_attempts: 0, locked_until: null };
+      if (current.locked_until && current.locked_until.getTime() > nowMs) {
+        return current.locked_until;
+      }
+      const base =
+        current.locked_until && current.locked_until.getTime() <= nowMs
+          ? 0
+          : current.failed_attempts;
+      const nextAttempts = Math.min(MAX_CLIENT_LOGIN_ATTEMPTS, base + 1);
+      const nextLock =
+        nextAttempts >= MAX_CLIENT_LOGIN_ATTEMPTS
+          ? new Date(nowMs + CLIENT_LOCKOUT_MS)
+          : null;
+
+      await tx.customerLoginAttempt.update({
+        where: { email },
+        data: {
+          failedAttempts: nextAttempts,
+          lockedUntil: nextLock,
+          lastFailedAttemptAt: now,
+        },
+      });
+      if (hasCustomerUser) {
+        await tx.user.updateMany({
+          where: { email, role: "CUSTOMER" },
+          data: {
+            failedLoginAttempts: nextAttempts,
+            lockedUntil: nextLock,
+            lastFailedLoginAt: now,
+          },
+        });
+      }
+      return nextLock;
+    });
+
+    if (lockedUntil) {
+      throw new CustomerAccountLockedError(lockedUntil, nowMs);
+    }
   }
 
   static async backendLogin(data: any) {
@@ -176,6 +304,9 @@ export class AuthService {
         name: user.name,
         email: user.email,
         role: user.role.toLowerCase(),
+        phone: user.phone ?? null,
+        avatarUrl: user.avatarUrl ?? null,
+        preferredLanguage: user.preferredLanguage ?? "en",
         sellerId: seller?.id,
       },
     };
