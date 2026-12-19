@@ -1,0 +1,6 @@
+[build]
+  command = "NODE_ENV=production pnpm --filter @gorkhacart/shared build && NODE_ENV=production pnpm --filter @gorkhacart/db generate && NODE_ENV=production pnpm --filter web build"
+  publish = "apps/web/.next"
+
+[build.environment]
+  NODE_VERSION = "22"
