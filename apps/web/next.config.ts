@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import path from "path";
 
 const cspHeader = `
   default-src 'self';
@@ -16,6 +17,20 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   outputFileTracingExcludes: { "/*": ["**/.env", "**/.env.*", "**/.gorkhakart_data/**", "**/.git/**", "**/*.pem", "**/*.key"] },
   productionBrowserSourceMaps: false,
+  turbopack: {
+    resolveAlias: {
+      react: "./node_modules/react",
+      "react-dom": "./node_modules/react-dom",
+    },
+  },
+  webpack: (config) => {
+    config.resolve.alias = {
+      ...(config.resolve.alias || {}),
+      react: path.resolve(__dirname, "node_modules/react"),
+      "react-dom": path.resolve(__dirname, "node_modules/react-dom"),
+    };
+    return config;
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     qualities: [75, 95],
