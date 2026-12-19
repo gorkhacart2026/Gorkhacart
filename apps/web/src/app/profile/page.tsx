@@ -1207,11 +1207,11 @@ export default function ProfilePage() {
                   </div>
                   <div className="flex justify-between">
                     <span>Session Protection:</span>
-                    <span className="font-semibold text-text-primary">AES-256-GCM Sealed</span>
+                    <span className="font-semibold text-text-primary">Encrypted &amp; Protected</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Login Lockout Guard:</span>
-                    <span className="font-semibold text-text-info">3-Attempt Protection</span>
+                    <span>Sign-In Protection:</span>
+                    <span className="font-semibold text-text-info">Auto-locks after 3 wrong tries</span>
                   </div>
                 </div>
               </div>
@@ -1323,7 +1323,7 @@ export default function ProfilePage() {
           )}
 
           <div className="p-4 bg-surface-info-soft border border-border-default rounded-xl text-xs text-text-primary leading-relaxed">
-            <span className="font-bold">Address Snapshot Policy:</span> Addresses saved in your profile provide fast 1-click checkout. Existing order invoices permanently retain the immutable delivery address snapshot captured at checkout time to guarantee tax and delivery integrity under Nepal VAT Act 2052.
+            <span className="font-bold">Good to know:</span> Saved addresses make future checkouts faster. Editing or deleting an address here will not change the delivery address already recorded on past order receipts.
           </div>
         </div>
       )}
@@ -1403,7 +1403,7 @@ export default function ProfilePage() {
 
                     {/* Order Fulfillment Pipeline */}
                     <div className="mb-4 p-3 bg-surface-secondary">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-text-secondary mb-2">Fulfillment Milestone</p>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-text-secondary mb-2">Order Progress</p>
                       <div className="flex items-center gap-1.5 flex-wrap text-xs font-semibold">
                         {["pending", "confirmed", "processing", "packed", "shipped", "delivered"].map((stage, idx) => {
                           const isCurrent = order.status.toLowerCase().includes(stage);
@@ -1692,16 +1692,16 @@ export default function ProfilePage() {
             <div className="bg-surface-primary rounded-xl shadow-sm border border-border-default p-6 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
                 <span className="text-xs font-bold text-text-primary uppercase tracking-wider flex items-center gap-1.5">
-                  <Shield size={16} className="text-text-info" /> Statutory Data Privacy
+                  <Shield size={16} className="text-text-info" /> Your Data &amp; Privacy
                 </span>
                 <span className="text-[10px] text-text-secondary font-semibold">Nepal Privacy Act 2075</span>
               </div>
               <p className="text-xs text-text-secondary leading-relaxed">
-                You have the statutory right under the laws of Nepal to request complete erasure of your customer profile, preferences, and delivery locations.
+                Under the laws of Nepal, you can request permanent removal of your personal profile, preferences, and saved delivery addresses at any time.
               </p>
               <div className="p-3 bg-surface-secondary text-[11px] text-text-secondary space-y-1">
-                <p className="font-semibold text-text-primary">Statutory Tax Retention:</p>
-                <p>Tax invoices for past purchases are retained anonymously for 6 years pursuant to Section 16 of the Nepal Value Added Tax Act 2052.</p>
+                <p className="font-semibold text-text-primary">Past Order Receipts:</p>
+                <p>Required order tax records are kept for 6 years under Nepal tax law with your personal profile details removed.</p>
               </div>
               <button
                 type="button"
@@ -1927,10 +1927,10 @@ export default function ProfilePage() {
               </button>
             </div>
 
-            {/* Immutable Delivery Address Snapshot */}
+            {/* Saved order delivery address */}
             <div className="p-3.5 bg-surface-secondary rounded-xl border border-border-default space-y-1 text-xs">
               <span className="block font-bold text-text-secondary uppercase tracking-wider text-[10px]">
-                Immutable Delivery Address Snapshot (Purchase Time)
+                Delivery Address Used for This Order
               </span>
               <p className="font-semibold text-text-primary">{selectedOrderDetails.shippingAddress?.fullName || selectedOrderDetails.customerName || "Customer"}</p>
               <p className="text-text-secondary">{selectedOrderDetails.shippingAddress?.phone || "Phone verified"}</p>
@@ -1947,7 +1947,7 @@ export default function ProfilePage() {
                   <div key={item.id} className="p-3 flex justify-between items-center text-xs bg-surface-primary">
                     <div>
                       <p className="font-semibold text-text-primary">{item.name}</p>
-                      <p className="text-[11px] text-text-muted font-mono">SKU: {item.sku}</p>
+                      <p className="text-[11px] text-text-muted font-mono">Item Code: {item.sku}</p>
                     </div>
                     <div className="text-right">
                       <p className="font-medium text-text-secondary">Qty: {item.quantity}</p>
@@ -2061,8 +2061,8 @@ export default function ProfilePage() {
               </div>
 
               <div className="p-3 bg-surface-warning-soft rounded-lg text-[11px] text-text-warning leading-relaxed border border-border-default">
-                <p className="font-bold">Operational Inspection Flow:</p>
-                <p>1. Parcel pickup is scheduled &rarr; 2. Item received at Kathmandu hub &rarr; 3. Inspection &rarr; 4. Refund processed.</p>
+                <p className="font-bold">How Returns Work:</p>
+                <p>1. Pickup is scheduled &rarr; 2. Item reaches our Kathmandu center &rarr; 3. Quality check &rarr; 4. Refund processed.</p>
               </div>
 
               <div className="pt-2 flex justify-end gap-2">
@@ -2119,12 +2119,12 @@ export default function ProfilePage() {
             ) : (
               <>
                 <p className="text-xs text-text-secondary leading-relaxed">
-                  Are you sure you want to delete your account? All saved delivery addresses, profile details, and account preferences will be permanently wiped from our systems. Order invoices required for statutory VAT and tax compliance will be anonymized pursuant to Section 16 of the Nepal Value Added Tax Act 2052.
+                  Are you sure you want to delete your account? Your saved delivery addresses, profile details, and preferences will be permanently removed. Required tax records for past orders will remain without your personal profile details as required by Nepal law.
                 </p>
 
                 <div>
                   <label htmlFor="delete-password" className="block text-xs font-semibold text-text-secondary mb-1">
-                    Current Password (Required for identity verification):
+                    Current Password (Required to confirm it is you):
                   </label>
                   <input
                     id="delete-password"

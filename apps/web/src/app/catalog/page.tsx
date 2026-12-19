@@ -1,8 +1,14 @@
 import { Metadata } from "next";
-import { ProductCard } from "@/components/ProductCard";
-import { Product } from "@gorkhacart/shared";
-import { Search, SlidersHorizontal } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
+import { ProductCard } from "@/components/ProductCard";
+import { SequentialProductShowcase } from "@/components/SequentialProductShowcase";
+import { Product } from "@gorkhacart/shared";
+import {
+  getSequentialOptionsForProduct,
+  rankProductsByDeliveryRate,
+} from "@/lib/product-system/ranking";
+import { Search, SlidersHorizontal } from "lucide-react";
 
 interface CatalogPageProps {
   searchParams: Promise<{
@@ -73,7 +79,7 @@ async function getProducts(): Promise<Product[]> {
 
 export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const params = await searchParams;
-  const rawProducts = await getProducts();
+  const rawProducts = rankProductsByDeliveryRate(await getProducts());
 
   const query = (params.q || "").toLowerCase().trim();
   const categorySlug = params.category || "";
@@ -151,11 +157,30 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   }
 
   const selectedCategoryName = dynamicCategories.find((c) => c.slug === categorySlug)?.name;
+  const sequentialCandidates =
+    filtered.length > 0
+      ? getSequentialOptionsForProduct(filtered[0], rawProducts, 8)
+      : [];
 
   return (
-    <div className="container mx-auto px-4 py-6 space-y-6">
-      {/* Breadcrumb & Header Title */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border-default gap-3">
+    <div className="relative min-h-screen isolate">
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 -z-10 pointer-events-none select-none overflow-hidden bg-surface-page"
+      >
+        <Image
+          src="/images/storefront-backdrop.jpg"
+          alt=""
+          fill
+          unoptimized
+          sizes="100vw"
+          className="object-cover object-center opacity-55 dark:opacity-25"
+        />
+      </div>
+
+      <div className="container mx-auto px-4 py-6 space-y-6">
+        {/* Breadcrumb & Header Title */}
+        <div className="gk-frosted-section rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
         <div>
           <div className="flex items-center gap-1.5 text-xs text-text-secondary mb-1 flex-wrap">
             <Link href="/" className="hover:text-text-info">Home</Link>
@@ -191,10 +216,10 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             <Link
               href={`/catalog?${new URLSearchParams({ ...params, sort: "relevance" }).toString()}`}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors border ${
-                sort === "relevance" ? "bg-accent-info border-accent-info text-text-inverse shadow-sm" : "bg-surface-primary border-border-default text-text-primary hover:bg-surface-secondary"
+                sort === "relevance" ? "bg-accent-info border-accent-info text-text-inverse shadow-sm" : "bg-white/80 dark:bg-slate-800/80 border-border-default text-text-primary hover:bg-surface-secondary"
               }`}
             >
-              Relevance
+              Top Delivered
             </Link>
             <Link
               href={`/catalog?${new URLSearchParams({ ...params, sort: "price-asc" }).toString()}`}
@@ -219,7 +244,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
       {/* Main Catalog Layout: Sidebar + Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Filter Sidebar */}
-        <aside className="lg:col-span-3 bg-surface-primary p-5 rounded-2xl border border-border-default shadow-2xs space-y-6">
+        <aside className="lg:col-span-3 gk-frosted-section p-5 rounded-2xl shadow-xs space-y-6">
           <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
             <h3 className="font-bold text-sm text-text-primary flex items-center gap-2">
               <SlidersHorizontal size={16} className="text-text-info" aria-hidden="true" />
@@ -303,7 +328,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
         {/* Right Products Grid */}
         <div className="lg:col-span-9 space-y-4">
           {filtered.length === 0 ? (
-            <div className="bg-surface-primary rounded-3xl p-12 border border-border-default text-center space-y-4 shadow-2xs">
+            <div className="gk-frosted-section rounded-3xl p-12 text-center space-y-4 shadow-xs">
               <div className="w-16 h-16 rounded-full bg-surface-info-soft text-text-info border border-border-default flex items-center justify-center mx-auto">
                 <Search size={28} aria-hidden="true" />
               </div>
@@ -318,7 +343,6 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                 </p>
               </div>
               <div className="pt-2 flex flex-wrap justify-center gap-3">
-                
                 <Link
                   href="/catalog"
                   className="px-5 py-2.5 rounded-xl bg-surface-secondary border border-border-default text-text-primary text-xs font-medium hover:bg-surface-elevated transition-colors"
@@ -328,13 +352,30 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-              {filtered.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                {filtered.map((product, idx) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    accentIndex={idx}
+                    rankNumber={sort === "relevance" ? idx + 1 : product.deliveryMetrics?.rankPosition}
+                  />
+                ))}
+              </div>
+
+              {sequentialCandidates.length > 0 && (
+                <SequentialProductShowcase
+                  primaryProduct={filtered[0]}
+                  options={sequentialCandidates}
+                  title="Sequential Alternative Options"
+                  subtitle="Compare the next best-delivered options one after another"
+                />
+              )}
             </div>
           )}
         </div>
+      </div>
       </div>
     </div>
   );

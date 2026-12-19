@@ -130,7 +130,7 @@ export default function ResetPasswordPage() {
 
             <div className="p-3 bg-surface-secondary border border-border-subtle rounded-lg flex items-center gap-2 text-[11px] text-text-secondary">
               <ShieldCheck size={16} className="text-text-info shrink-0" aria-hidden="true" />
-              <span>Password will be securely hashed and updated in Supabase Auth.</span>
+              <span>Your new password is encrypted and saved securely.</span>
             </div>
           </form>
         )}

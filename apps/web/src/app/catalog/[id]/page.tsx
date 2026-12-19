@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Product } from "@gorkhacart/shared";
-import { ProductCard } from "@/components/ProductCard";
 import { ProductDetailInteractive } from "@/components/ProductDetailInteractive";
+import { SequentialProductShowcase } from "@/components/SequentialProductShowcase";
 import { getPublicProductBundle } from "@/lib/product-system/presenter";
 import { serializeJsonLdSafe } from "@/lib/product-system/validation";
 
@@ -286,36 +286,22 @@ export default async function ProductPage({ params }: ProductPageProps) {
       />
 
       {relatedProducts.length > 0 && (
-        <section
-          aria-labelledby="related-products-heading"
-          className="pt-10 border-t border-border-default space-y-4"
-        >
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <h2
-                id="related-products-heading"
-                className="text-xl font-extrabold text-text-primary"
-              >
-                You May Also Like
-              </h2>
-              <p className="text-xs text-text-secondary">
-                Similar active in-stock products from GorkhaKart
-              </p>
-            </div>
+        <div className="pt-8 border-t border-border-default space-y-3">
+          <div className="flex justify-end">
             <Link
               href={`/catalog?category=${encodeURIComponent(product.category.toLowerCase())}`}
               className="text-xs font-bold text-text-info hover:underline transition-colors"
             >
-              View More →
+              View More in {product.category} →
             </Link>
           </div>
-
-          <div className="product-card-grid grid gap-4">
-            {relatedProducts.map((relProduct) => (
-              <ProductCard key={relProduct.id} product={relProduct} />
-            ))}
-          </div>
-        </section>
+          <SequentialProductShowcase
+            primaryProduct={product}
+            options={relatedProducts}
+            title="More Options One After Another"
+            subtitle={`Alternative ${product.category} picks ranked by verified delivery rate`}
+          />
+        </div>
       )}
 
       <footer className="pt-12 pb-6 border-t border-border-default text-xs text-text-secondary flex flex-wrap items-center justify-between gap-4">

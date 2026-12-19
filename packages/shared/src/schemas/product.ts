@@ -93,6 +93,29 @@ export interface ProductWarrantyDetails {
   documentUrl?: string;
 }
 
+export type ProductReturnPolicyType =
+  | "FULL_RETURN_OR_REPLACE"
+  | "REPLACEMENT_ONLY"
+  | "DEFECTIVE_ONLY"
+  | "NON_RETURNABLE";
+
+export interface ProductReturnPolicyDetails {
+  eligible: boolean;
+  windowDays: number;
+  policyType: ProductReturnPolicyType;
+  summary: string;
+  conditions?: string;
+}
+
+export interface ProductDeliveryMetrics {
+  deliveredUnits: number;
+  deliveredOrders: number;
+  activeOrderUnits: number;
+  deliverySuccessRatePct: number;
+  deliveryRankScore: number;
+  rankPosition?: number;
+}
+
 export type OfferPaymentMethod = "all" | "cod" | "esewa" | "khalti" | "fonepay" | "card";
 export type ProductOfferType =
   | "PERCENT_DISCOUNT"
@@ -159,6 +182,10 @@ export interface ProductReview {
   status?: ProductReviewStatus;
   adminResponse?: string;
   reportCount?: number;
+  sentimentScore?: number;
+  sentimentLabel?: "positive" | "neutral" | "negative";
+  emojis?: string[];
+  entryType?: "review" | "comment";
   media?: ReviewMediaRecord[];
   createdAt: string;
   updatedAt?: string;
@@ -247,6 +274,8 @@ export interface Product {
   usageInstructions?: string;
   careInstructions?: string;
   returnPolicySummary?: string;
+  returnPolicyDetails?: ProductReturnPolicyDetails;
+  deliveryMetrics?: ProductDeliveryMetrics;
   offers?: ProductOffer[];
   cashbackOffer?: ProductCashbackOffer;
   reviews?: ProductReview[];

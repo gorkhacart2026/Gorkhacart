@@ -5,7 +5,9 @@ import { trackProductEvent } from "@/lib/product-system/events";
 import {
   checkDeliveredPurchaseForReview,
   listProductReviews,
+  submitQuickProductComment,
   submitVerifiedReview,
+  type ProductReviewSort,
 } from "@/lib/product-system/reviews";
 import { PersistenceError } from "@/lib/product-system/storage";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -35,8 +37,10 @@ export async function GET(
     const ratingParam = searchParams.get("rating");
     const rating = ratingParam ? parseInt(ratingParam, 10) : undefined;
     const sortParam = searchParams.get("sort");
-    const sort =
-      sortParam === "highest" || sortParam === "lowest" ? sortParam : "newest";
+    const sort: ProductReviewSort =
+      sortParam === "highest" || sortParam === "lowest" || sortParam === "newest"
+        ? sortParam
+        : "positive-first";
     const verifiedOnly = searchParams.get("verifiedOnly") === "true";
 
     const reviewPage = listProductReviews({
@@ -70,6 +74,7 @@ export async function GET(
         data: {
           ...reviewPage,
           customerEligibility: eligibility,
+          canComment: Boolean(customer),
         },
       },
       { headers: { "Cache-Control": "no-store, private" } }
@@ -138,16 +143,31 @@ export async function POST(
       ...(product.variants || []).map((v) => v.id),
     ].filter(Boolean);
 
-    const result = submitVerifiedReview({
-      customerId: customer.id,
-      authorName: customer.name || "Verified Customer",
-      productId: product.id,
-      productSkus,
-      rating: body.rating,
-      title: body.title,
-      body: body.body ?? body.comment,
-      media: body.media,
-    });
+    const hasExplicitTitle =
+      typeof body.title === "string" && body.title.trim().length > 0;
+    const isCommentMode =
+      body.mode === "comment" || (!hasExplicitTitle && body.mode !== "review");
+
+    const result = isCommentMode
+      ? submitQuickProductComment({
+          customerId: customer.id,
+          authorName: customer.name || "Gorkhacart Shopper",
+          productId: product.id,
+          productSkus,
+          comment: body.comment ?? body.body,
+          rating: body.rating,
+          emojis: body.emojis,
+        })
+      : submitVerifiedReview({
+          customerId: customer.id,
+          authorName: customer.name || "Verified Customer",
+          productId: product.id,
+          productSkus,
+          rating: body.rating,
+          title: body.title,
+          body: body.body ?? body.comment,
+          media: body.media,
+        });
 
     if (!result.success || !result.review) {
       return NextResponse.json(
@@ -161,13 +181,13 @@ export async function POST(
       customerId: customer.id,
       sessionId: customer.id,
       eventType: "review_submitted",
-      metadata: { rating: result.review.rating },
+      metadata: { rating: result.review.rating, entryType: result.review.entryType || "review" },
     });
 
     return NextResponse.json(
       {
         success: true,
-        message: "Verified review submitted cleanly.",
+        message: isCommentMode ? "Comment posted cleanly." : "Verified review submitted cleanly.",
         data: result.review,
       },
       { status: 201 }

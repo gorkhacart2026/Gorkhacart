@@ -10,6 +10,10 @@ import { resolveCartDeliveryCareRules } from "@/lib/delivery-care";
 import { listOffers } from "./offers";
 import { listProductReviews } from "./reviews";
 import { getRelatedProductsDeterministic } from "./related";
+import {
+  getSequentialOptionsForProduct,
+  rankProductsByDeliveryRate,
+} from "./ranking";
 
 export interface PublicProductBundle {
   product: Product;
@@ -67,8 +71,8 @@ export function getPublicProductBundle(
   const reviewsPage = listProductReviews({
     productId: product.id,
     page: 1,
-    pageSize: 6,
-    sort: "newest",
+    pageSize: 12,
+    sort: "positive-first",
   });
 
   const baseCare = resolveCartDeliveryCareRules([
@@ -104,13 +108,23 @@ export function getPublicProductBundle(
     summary: baseCare.summary,
   };
 
-  const relatedProducts = getRelatedProductsDeterministic(
-    product.id,
+  const rankedPool = rankProductsByDeliveryRate(
+    webCatalogStore.getProducts({ includeInactive: Boolean(options?.includeInactive) })
+  );
+  const rankedSelf = rankedPool.find((p) => p.id === product.id);
+  const sequentialOptions = getSequentialOptionsForProduct(
+    rankedSelf || product,
+    rankedPool,
     options?.relatedLimit ?? 4
   );
+  const relatedProducts =
+    sequentialOptions.length > 0
+      ? sequentialOptions
+      : getRelatedProductsDeterministic(product.id, options?.relatedLimit ?? 4);
 
   const enrichedProduct: Product = {
     ...product,
+    deliveryMetrics: rankedSelf?.deliveryMetrics ?? product.deliveryMetrics,
     variants: activeVariants,
     offers: activeOffers,
     ratingSummary: reviewsPage.summary,

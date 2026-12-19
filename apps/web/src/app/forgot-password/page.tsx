@@ -103,7 +103,7 @@ export default function ForgotPasswordPage() {
 
             <div className="p-3 bg-surface-secondary border border-border-subtle rounded-lg flex items-center gap-2 text-[11px] text-text-secondary">
               <ShieldCheck size={16} className="text-text-info shrink-0" aria-hidden="true" />
-              <span>Protected by Supabase Auth with PKCE verification.</span>
+              <span>Your password reset link is verified securely before opening.</span>
             </div>
           </form>
         )}

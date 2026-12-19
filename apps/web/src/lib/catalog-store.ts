@@ -16,10 +16,12 @@ import {
   normalizeAndValidateImages,
   normalizeSku,
   validateBoxContents,
+  validateReturnPolicyPayload,
   validateSpecifications,
   validateVariantInput,
   validateWarrantyPayload,
 } from "./product-system/validation";
+import { rankProductsByDeliveryRate } from "./product-system/ranking";
 import { getVariantInventoryRecords } from "./product-system/warehouses";
 
 const getDataDir = () => resolveDataDir();
@@ -347,8 +349,13 @@ class WebCatalogStore {
       list.sort((a, b) => a.basePrice - b.basePrice);
     } else if (filter?.sort === "price-desc") {
       list.sort((a, b) => b.basePrice - a.basePrice);
-    } else {
+    } else if (filter?.sort === "name") {
+      list.sort((a, b) => a.name.localeCompare(b.name));
+    } else if (filter?.sort === "newest") {
       list.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+    } else {
+      // Default ("relevance" / "top-selling" / "delivery-rate"): rank by live delivery & sales performance
+      list = rankProductsByDeliveryRate(list);
     }
 
     return list;
@@ -708,7 +715,17 @@ class WebCatalogStore {
         : undefined,
       returnPolicySummary: input.returnPolicySummary
         ? sanitizeText(input.returnPolicySummary).slice(0, 1000)
-        : undefined,
+        : input.returnPolicyDetails?.summary
+          ? sanitizeText(input.returnPolicyDetails.summary).slice(0, 1000)
+          : undefined,
+      returnPolicyDetails: (() => {
+        if (input.returnPolicyDetails === undefined) return undefined;
+        const rp = validateReturnPolicyPayload(input.returnPolicyDetails);
+        if (!rp.valid) {
+          throw new CatalogValidationError(rp.error || "Invalid return policy.");
+        }
+        return rp.returnPolicy;
+      })(),
       seoTitle: input.seoTitle ? sanitizeText(input.seoTitle).slice(0, 160) : undefined,
       seoDescription: input.seoDescription
         ? sanitizeText(input.seoDescription).slice(0, 320)
@@ -913,7 +930,19 @@ class WebCatalogStore {
       returnPolicySummary:
         patch.returnPolicySummary !== undefined
           ? sanitizeText(patch.returnPolicySummary).slice(0, 1000)
-          : existing.returnPolicySummary,
+          : patch.returnPolicyDetails?.summary
+            ? sanitizeText(patch.returnPolicyDetails.summary).slice(0, 1000)
+            : existing.returnPolicySummary,
+      returnPolicyDetails:
+        patch.returnPolicyDetails !== undefined
+          ? (() => {
+              const rp = validateReturnPolicyPayload(patch.returnPolicyDetails);
+              if (!rp.valid) {
+                throw new CatalogValidationError(rp.error || "Invalid return policy.");
+              }
+              return rp.returnPolicy;
+            })()
+          : existing.returnPolicyDetails,
       madeInNepal:
         patch.madeInNepal !== undefined ? Boolean(patch.madeInNepal) : existing.madeInNepal,
       weightKg:

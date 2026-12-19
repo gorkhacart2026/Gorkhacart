@@ -99,7 +99,7 @@ export function CheckoutOverlay() {
                   Order Confirmed!
                 </h3>
                 <p className="text-xs text-text-secondary max-w-sm mx-auto">
-                  Your order has been verified and dispatched to Gorkhacart Kathmandu Fulfillment Hub.
+                  Your order is confirmed and sent to our Kathmandu dispatch center for packing.
                 </p>
               </div>
 
