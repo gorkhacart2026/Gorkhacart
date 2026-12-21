@@ -5,11 +5,9 @@ import type {
   Product,
   ProductBoxContentRow,
   ProductImageRecord,
-  ProductReturnPolicyType,
   ProductSpecificationRow,
   ProductVariant,
 } from "@gorkhacart/shared";
-import { resolveProductPolicies } from "@/lib/product-system/policies";
 import { AlertCircle, CheckCircle2, Loader2, Plus, Save, Trash2, X } from "lucide-react";
 
 interface ProductAdvancedEditorProps {
@@ -97,24 +95,18 @@ export function ProductAdvancedEditor({
         }))
   );
 
-  const resolvedPolicies = resolveProductPolicies(initialProduct || {});
-
-  // Structured warranty & policies (resolved uniquely per product or editable explicitly)
+  // Structured warranty & policies
   const [warrantyProvider, setWarrantyProvider] = useState(
-    initialProduct?.warrantyDetails?.provider ??
-      (initialProduct ? resolvedPolicies.warrantyPolicy.provider : "Manufacturer / Gorkhacart Nepal")
+    initialProduct?.warrantyDetails?.provider || "Manufacturer / GorkhaKart Nepal"
   );
   const [warrantyMonths, setWarrantyMonths] = useState<number>(
-    initialProduct?.warrantyDetails?.durationMonths ??
-      (initialProduct ? resolvedPolicies.warrantyPolicy.durationMonths : 12)
+    initialProduct?.warrantyDetails?.durationMonths ?? 12
   );
   const [warrantyCoverage, setWarrantyCoverage] = useState(
-    initialProduct?.warrantyDetails?.coverage ??
-      (initialProduct ? resolvedPolicies.warrantyPolicy.coverage : "Covers manufacturing defects")
+    initialProduct?.warrantyDetails?.coverage || "Covers manufacturing defects"
   );
   const [warrantyExclusions, setWarrantyExclusions] = useState(
-    initialProduct?.warrantyDetails?.exclusions ||
-      (initialProduct ? resolvedPolicies.warrantyPolicy.exclusions || "" : "")
+    initialProduct?.warrantyDetails?.exclusions || ""
   );
   const [warrantyDocUrl, setWarrantyDocUrl] = useState(
     initialProduct?.warrantyDetails?.documentUrl || ""
@@ -125,22 +117,8 @@ export function ProductAdvancedEditor({
   const [careInstructions, setCareInstructions] = useState(
     initialProduct?.careInstructions || ""
   );
-  const [returnPolicyType, setReturnPolicyType] = useState<ProductReturnPolicyType>(
-    initialProduct?.returnPolicyDetails?.policyType ||
-      (initialProduct ? resolvedPolicies.returnPolicy.policyType : "FULL_RETURN_OR_REPLACE")
-  );
-  const [returnWindowDays, setReturnWindowDays] = useState<number>(
-    initialProduct?.returnPolicyDetails?.windowDays ??
-      (initialProduct ? resolvedPolicies.returnPolicy.windowDays : 7)
-  );
   const [returnPolicySummary, setReturnPolicySummary] = useState(
-    initialProduct?.returnPolicyDetails?.summary ||
-      initialProduct?.returnPolicySummary ||
-      (initialProduct ? resolvedPolicies.returnPolicy.summary : "")
-  );
-  const [returnPolicyConditions, setReturnPolicyConditions] = useState(
-    initialProduct?.returnPolicyDetails?.conditions ||
-      (initialProduct ? resolvedPolicies.returnPolicy.conditions : "")
+    initialProduct?.returnPolicySummary || ""
   );
 
   // Variants
@@ -200,12 +178,8 @@ export function ProductAdvancedEditor({
       warrantyDetails: warrantyProvider
         ? {
             provider: warrantyProvider,
-            durationMonths: Math.max(0, Number(warrantyMonths) || 0),
-            coverage:
-              warrantyCoverage ||
-              (Number(warrantyMonths) === 0
-                ? "Verified authentic product at delivery; no separate manufacturer warranty."
-                : "Covers manufacturing defects"),
+            durationMonths: Number(warrantyMonths) || 0,
+            coverage: warrantyCoverage || "Standard Warranty",
             exclusions: warrantyExclusions || undefined,
             documentUrl: warrantyDocUrl || undefined,
           }
@@ -213,23 +187,6 @@ export function ProductAdvancedEditor({
       usageInstructions: usageInstructions || undefined,
       careInstructions: careInstructions || undefined,
       returnPolicySummary: returnPolicySummary || undefined,
-      returnPolicyDetails:
-        returnPolicySummary.trim() || initialProduct?.returnPolicyDetails || returnPolicyConditions.trim()
-          ? {
-              eligible: returnPolicyType !== "NON_RETURNABLE",
-              windowDays:
-                returnPolicyType === "NON_RETURNABLE"
-                  ? Math.min(1, Math.max(0, Number(returnWindowDays) || 0))
-                  : Math.max(1, Math.min(90, Number(returnWindowDays) || 7)),
-              policyType: returnPolicyType,
-              summary:
-                returnPolicySummary.trim() ||
-                (returnPolicyType === "NON_RETURNABLE"
-                  ? "Final sale item — transit damage or wrong item claims accepted within 24 hours."
-                  : `${Math.max(1, Number(returnWindowDays) || 7)}-day return & exchange window.`),
-              conditions: returnPolicyConditions.trim() || undefined,
-            }
-          : undefined,
       blockedRelatedIds,
       seoTitle: seoTitle || undefined,
       seoDescription: seoDescription || undefined,
@@ -859,52 +816,13 @@ export function ProductAdvancedEditor({
             onChange={(e) => setWarrantyDocUrl(e.target.value)}
             className="w-full px-2.5 py-1.5 rounded border border-border-default bg-surface-primary text-text-primary"
           />
-          <div className="pt-1 border-t border-border-default space-y-2">
-            <div className="text-[11px] font-bold text-text-secondary uppercase tracking-wide">
-              Per-Product Return Policy
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <select
-                aria-label="Return Policy Type"
-                value={returnPolicyType}
-                onChange={(e) => {
-                  const nextType = e.target.value as ProductReturnPolicyType;
-                  setReturnPolicyType(nextType);
-                  if (nextType === "NON_RETURNABLE") setReturnWindowDays(1);
-                }}
-                className="px-2.5 py-1.5 rounded border border-border-default bg-surface-primary text-text-primary"
-              >
-                <option value="FULL_RETURN_OR_REPLACE">Full Return / Replace</option>
-                <option value="REPLACEMENT_ONLY">Replacement Only</option>
-                <option value="DEFECTIVE_ONLY">Defective / Damage Only</option>
-                <option value="NON_RETURNABLE">Final Sale (Non-Returnable)</option>
-              </select>
-              <input
-                type="number"
-                min={0}
-                max={90}
-                aria-label="Return Window Days"
-                placeholder="Return window (days)"
-                value={returnWindowDays}
-                onChange={(e) => setReturnWindowDays(Number(e.target.value))}
-                className="px-2.5 py-1.5 rounded border border-border-default bg-surface-primary text-text-primary"
-              />
-            </div>
-            <input
-              type="text"
-              placeholder="Return policy summary (e.g. 14-day unopened replacement)"
-              value={returnPolicySummary}
-              onChange={(e) => setReturnPolicySummary(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded border border-border-default bg-surface-primary text-text-primary"
-            />
-            <input
-              type="text"
-              placeholder="Return conditions (optional, e.g. seal intact, unboxing clip)"
-              value={returnPolicyConditions}
-              onChange={(e) => setReturnPolicyConditions(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded border border-border-default bg-surface-primary text-text-primary"
-            />
-          </div>
+          <input
+            type="text"
+            placeholder="Return policy summary"
+            value={returnPolicySummary}
+            onChange={(e) => setReturnPolicySummary(e.target.value)}
+            className="w-full px-2.5 py-1.5 rounded border border-border-default bg-surface-primary text-text-primary"
+          />
         </div>
 
         <div className="space-y-2 p-3.5 rounded-xl bg-surface-secondary border border-border-default">

@@ -3,12 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
-import { SequentialProductShowcase } from "@/components/SequentialProductShowcase";
 import { Product } from "@gorkhacart/shared";
-import {
-  getSequentialOptionsForProduct,
-  rankProductsByDeliveryRate,
-} from "@/lib/product-system/ranking";
 import {
   ShieldCheck,
   Truck,
@@ -79,13 +74,8 @@ async function getCatalogData(): Promise<{
 }
 
 export default async function Home() {
-  const { products: rawProducts, categories } = await getCatalogData();
-  const products = rankProductsByDeliveryRate(rawProducts);
+  const { products, categories } = await getCatalogData();
   const madeInNepalProducts = products.filter((p) => p.madeInNepal !== false);
-  const leadProduct = products[0] || null;
-  const sequentialOptions = leadProduct
-    ? getSequentialOptionsForProduct(leadProduct, products, 8)
-    : [];
 
   return (
     <div className="relative min-h-screen isolate overflow-x-clip flex flex-col gap-8 pb-16">
@@ -101,7 +91,7 @@ export default async function Home() {
           unoptimized
           priority
           sizes="100vw"
-          className="object-cover object-center opacity-65 dark:opacity-28"
+          className="object-cover object-center opacity-55 dark:opacity-25"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-surface-page/35 via-surface-page/40 to-surface-page/70 dark:from-surface-page/65 dark:via-surface-page/75 dark:to-surface-page/90" />
       </div>
@@ -130,7 +120,7 @@ export default async function Home() {
               </Link>
               <Link
                 href="/catalog?tag=made-in-nepal"
-                className="px-6 py-3 rounded-xl gk-frosted-section text-text-primary hover:bg-surface-secondary font-medium text-sm transition-colors flex items-center gap-2"
+                className="px-6 py-3 rounded-xl bg-surface-primary/85 text-text-primary hover:bg-surface-secondary border border-border-default/80 font-medium text-sm transition-colors flex items-center gap-2"
               >
                 <Store size={16} className="text-text-info" />
                 <span>Explore Made in Nepal</span>
@@ -152,7 +142,7 @@ export default async function Home() {
 
       {/* ── 2. 4-Item Trust & Value Proposition Bar ──────────────────────────── */}
       <section className="container mx-auto px-4">
-        <div className="gk-frosted-section rounded-2xl px-6 py-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 shadow-xs">
+        <div className="bg-surface-primary/85 dark:bg-surface-primary/90 rounded-2xl border border-border-default/80 px-6 py-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 shadow-2xs">
           <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 rounded-xl bg-surface-info-soft text-text-info border border-border-default flex items-center justify-center shrink-0">
               <Truck size={20} />
@@ -220,7 +210,7 @@ export default async function Home() {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            {categories.map((cat, idx) => {
+            {categories.map((cat) => {
               const sampleProduct = products.find(
                 (p) => p.category?.trim().toLowerCase() === cat.name.trim().toLowerCase()
               );
@@ -230,9 +220,9 @@ export default async function Home() {
                 <Link
                   key={cat.slug}
                   href={`/catalog?category=${encodeURIComponent(cat.slug)}`}
-                  className={`group product-card-exclusive gk-pastel-card-${idx % 6} overflow-hidden hover:border-accent-info transition-all shadow-xs`}
+                  className="group bg-surface-primary rounded-xl border border-border-default overflow-hidden hover:border-accent-info transition-all shadow-2xs"
                 >
-                  <div className="relative aspect-square bg-white/50 dark:bg-slate-900/40 overflow-hidden border-b border-border-subtle flex items-center justify-center">
+                  <div className="relative aspect-square bg-surface-secondary overflow-hidden border-b border-border-subtle flex items-center justify-center">
                     {sampleImage ? (
                       <ProductImage
                         src={sampleImage}
@@ -246,7 +236,7 @@ export default async function Home() {
                       <Tag size={28} className="text-text-info" aria-hidden="true" />
                     )}
                   </div>
-                  <div className="p-3 text-center bg-transparent">
+                  <div className="p-3 text-center bg-surface-primary">
                     <span className="text-xs font-medium text-text-primary group-hover:text-text-accent transition-colors block truncate">
                       {cat.name}
                     </span>
@@ -261,7 +251,7 @@ export default async function Home() {
 
       {/* ── 4. Storefront Highlights & Deals Banner ──────────────────────────── */}
       <section className="container mx-auto px-4">
-        <div className="gk-frosted-section rounded-2xl p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center shadow-xs">
+        <div className="rounded-2xl border border-border-default/80 bg-surface-primary/85 dark:bg-surface-primary/90 p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center shadow-2xs">
           <div className="md:col-span-7 space-y-2.5">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider px-2.5 py-1 rounded-full bg-surface-accent-soft text-text-accent border border-border-default">
               <Gift size={13} /> Koseli &amp; Curated Picks
@@ -342,17 +332,12 @@ export default async function Home() {
         </section>
       ) : (
         <>
-          <section className="container mx-auto px-4 space-y-6">
-            <div className="gk-frosted-section rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-border-default/70">
-                <div>
-                  <div className="flex items-center gap-2 text-text-primary font-semibold text-xl">
-                    <Flame size={22} className="text-text-accent" />
-                    <span>Top Delivered Marketplace Items</span>
-                  </div>
-                  <p className="text-xs text-text-secondary mt-0.5">
-                    Ranked by verified delivery volume and completion rate across Nepal
-                  </p>
+          <section className="container mx-auto px-4">
+            <div className="bg-surface-primary/85 dark:bg-surface-primary/90 rounded-2xl p-6 border border-border-default/80 shadow-2xs space-y-5">
+              <div className="flex items-center justify-between pb-4 border-b border-border-subtle">
+                <div className="flex items-center gap-2 text-text-primary font-semibold text-xl">
+                  <Flame size={22} className="text-text-accent" />
+                  <span>Active Marketplace Items</span>
                 </div>
                 <Link
                   href="/catalog"
@@ -363,33 +348,19 @@ export default async function Home() {
               </div>
 
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {products.map((product, idx) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    accentIndex={idx}
-                    rankNumber={product.deliveryMetrics?.rankPosition ?? idx + 1}
-                  />
+                {products.map((product) => (
+                  <ProductCard key={product.id} product={product} />
                 ))}
               </div>
             </div>
-
-            {sequentialOptions.length > 0 && (
-              <SequentialProductShowcase
-                primaryProduct={leadProduct}
-                options={sequentialOptions}
-                title="Options After Our Top Delivered Pick"
-                subtitle="Step through alternative options one after another based on delivery performance"
-              />
-            )}
           </section>
 
           {madeInNepalProducts.length > 0 && (
             <section className="container mx-auto px-4">
-              <div className="gk-frosted-section rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
-                <div className="flex items-center justify-between pb-4 border-b border-border-default/70">
+              <div className="bg-surface-primary/85 dark:bg-surface-primary/90 rounded-2xl p-6 border border-border-default/80 shadow-2xs space-y-5">
+                <div className="flex items-center justify-between pb-4 border-b border-border-subtle">
                   <div>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-success bg-surface-success-soft/90 border border-border-default px-2.5 py-0.5 rounded-full mb-1">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-success bg-surface-success-soft border border-border-default px-2.5 py-0.5 rounded-full mb-1">
                       <span>🇳🇵</span> Certified Made in Nepal
                     </span>
                     <h2 className="text-xl font-semibold text-text-primary">
@@ -405,13 +376,8 @@ export default async function Home() {
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                  {madeInNepalProducts.map((product, idx) => (
-                    <ProductCard
-                      key={product.id}
-                      product={product}
-                      accentIndex={idx + 2}
-                      rankNumber={product.deliveryMetrics?.rankPosition}
-                    />
+                  {madeInNepalProducts.map((product) => (
+                    <ProductCard key={product.id} product={product} />
                   ))}
                 </div>
               </div>

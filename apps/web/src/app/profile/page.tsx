@@ -837,162 +837,218 @@ export default function ProfilePage() {
       {/* 1. CLIENT DASHBOARD CARDS & PROFILE MANAGEMENT TAB */}
       {activeTab === "overview" && (
         <div className="space-y-8">
-          {/* Accented Client Hub Summary Cards */}
-          <section aria-label="Account overview cards" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {/* Soft Blue — Your Orders */}
-            <div className="gk-card-accent-blue rounded-xl border p-5 flex flex-col justify-between gap-4 transition-all hover:shadow-md">
+          {/* Professional Account Overview Cards with High-Res Fitted Icons */}
+          <section aria-label="Account overview cards" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            {/* Your Orders */}
+            <article className="group bg-surface-primary rounded-2xl border border-border-default p-5 flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-border-default hover:shadow-[0_12px_28px_-14px_rgba(15,23,42,0.16)] transition-[box-shadow,transform,border-color] duration-200 hover:-translate-y-px">
               <div className="flex items-start justify-between gap-3">
-                <div className="gk-icon-accent-blue w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
-                  <Package size={20} aria-hidden="true" />
+                <div className="w-[52px] h-[52px] rounded-xl overflow-hidden shrink-0 ring-1 ring-black/6 dark:ring-white/10 shadow-[0_2px_8px_-3px_rgba(15,23,42,0.14)] bg-surface-secondary">
+                  <img
+                    src="/images/profile-icons/orders.jpg"
+                    alt=""
+                    width={52}
+                    height={52}
+                    loading="eager"
+                    className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+                  />
                 </div>
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-surface-primary/80 text-text-primary border border-border-default">
+                <span className="text-xs font-medium text-text-muted tabular-nums pt-0.5">
                   {orders.length === 0 ? "No orders yet" : `${orders.length} ${orders.length === 1 ? "order" : "orders"}`}
                 </span>
               </div>
               <div className="space-y-1">
-                <h2 className="text-base font-bold text-text-primary">Your Orders</h2>
-                <p className="text-xs text-text-secondary leading-relaxed">
+                <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-text-primary">Your Orders</h2>
+                <p className="text-[13px] text-text-secondary leading-relaxed">
                   Track your purchases and stay updated on their delivery.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setActiveTab("orders")}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary hover:text-text-info transition-colors self-start"
-              >
-                <span>{orders.length === 0 ? "Check order status" : "Track your orders"}</span>
-                <ArrowRight size={14} aria-hidden="true" />
-              </button>
-            </div>
+              <div className="pt-3 border-t border-border-subtle">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("orders")}
+                  className="inline-flex w-full items-center justify-between text-xs font-semibold text-text-primary group-hover:text-text-info transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring rounded"
+                >
+                  <span>{orders.length === 0 ? "Check order status" : "Track your orders"}</span>
+                  <ArrowRight size={14} aria-hidden="true" className="text-text-muted transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-text-info" />
+                </button>
+              </div>
+            </article>
 
-            {/* Muted Purple — Your Profile */}
-            <div className="gk-card-accent-purple rounded-xl border p-5 flex flex-col justify-between gap-4 transition-all hover:shadow-md">
+            {/* Your Profile */}
+            <article className="group bg-surface-primary rounded-2xl border border-border-default p-5 flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_12px_28px_-14px_rgba(15,23,42,0.16)] transition-[box-shadow,transform,border-color] duration-200 hover:-translate-y-px">
               <div className="flex items-start justify-between gap-3">
-                <div className="gk-icon-accent-purple w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
-                  <User size={20} aria-hidden="true" />
+                <div className="w-[52px] h-[52px] rounded-xl overflow-hidden shrink-0 ring-1 ring-black/6 dark:ring-white/10 shadow-[0_2px_8px_-3px_rgba(15,23,42,0.14)] bg-surface-secondary">
+                  <img
+                    src="/images/profile-icons/profile.jpg"
+                    alt=""
+                    width={52}
+                    height={52}
+                    loading="eager"
+                    className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+                  />
                 </div>
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-surface-primary/80 text-text-primary border border-border-default">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-muted pt-0.5">
+                  {phone && <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
                   {phone ? "Details complete" : "Add phone"}
                 </span>
               </div>
               <div className="space-y-1">
-                <h2 className="text-base font-bold text-text-primary">Your Profile</h2>
-                <p className="text-xs text-text-secondary leading-relaxed">
+                <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-text-primary">Your Profile</h2>
+                <p className="text-[13px] text-text-secondary leading-relaxed">
                   Keep your personal information and preferences up to date.
                 </p>
               </div>
-              <a
-                href="#profile-management-form"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary hover:text-text-info transition-colors self-start"
-              >
-                <span>Update personal details</span>
-                <ArrowRight size={14} aria-hidden="true" />
-              </a>
-            </div>
+              <div className="pt-3 border-t border-border-subtle">
+                <a
+                  href="#profile-management-form"
+                  className="inline-flex w-full items-center justify-between text-xs font-semibold text-text-primary group-hover:text-text-info transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring rounded"
+                >
+                  <span>Update personal details</span>
+                  <ArrowRight size={14} aria-hidden="true" className="text-text-muted transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-text-info" />
+                </a>
+              </div>
+            </article>
 
-            {/* Teal — Saved Addresses */}
-            <div className="gk-card-accent-teal rounded-xl border p-5 flex flex-col justify-between gap-4 transition-all hover:shadow-md">
+            {/* Saved Addresses */}
+            <article className="group bg-surface-primary rounded-2xl border border-border-default p-5 flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_12px_28px_-14px_rgba(15,23,42,0.16)] transition-[box-shadow,transform,border-color] duration-200 hover:-translate-y-px">
               <div className="flex items-start justify-between gap-3">
-                <div className="gk-icon-accent-teal w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
-                  <MapPin size={20} aria-hidden="true" />
+                <div className="w-[52px] h-[52px] rounded-xl overflow-hidden shrink-0 ring-1 ring-black/6 dark:ring-white/10 shadow-[0_2px_8px_-3px_rgba(15,23,42,0.14)] bg-surface-secondary">
+                  <img
+                    src="/images/profile-icons/addresses.jpg"
+                    alt=""
+                    width={52}
+                    height={52}
+                    loading="eager"
+                    className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+                  />
                 </div>
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-surface-primary/80 text-text-primary border border-border-default">
+                <span className="text-xs font-medium text-text-muted tabular-nums pt-0.5">
                   {addresses.length === 0 ? "None saved" : `${addresses.length} saved`}
                 </span>
               </div>
               <div className="space-y-1">
-                <h2 className="text-base font-bold text-text-primary">Saved Addresses</h2>
-                <p className="text-xs text-text-secondary leading-relaxed">
+                <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-text-primary">Saved Addresses</h2>
+                <p className="text-[13px] text-text-secondary leading-relaxed">
                   Manage your delivery locations for a smoother checkout.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setActiveTab("addresses")}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary hover:text-text-info transition-colors self-start"
-              >
-                <span>{addresses.length === 0 ? "Add a delivery address" : "Manage delivery addresses"}</span>
-                <ArrowRight size={14} aria-hidden="true" />
-              </button>
-            </div>
+              <div className="pt-3 border-t border-border-subtle">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("addresses")}
+                  className="inline-flex w-full items-center justify-between text-xs font-semibold text-text-primary group-hover:text-text-info transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring rounded"
+                >
+                  <span>{addresses.length === 0 ? "Add a delivery address" : "Manage delivery addresses"}</span>
+                  <ArrowRight size={14} aria-hidden="true" className="text-text-muted transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-text-info" />
+                </button>
+              </div>
+            </article>
 
-            {/* Soft Green — Your Wishlist */}
-            <div className="gk-card-accent-green rounded-xl border p-5 flex flex-col justify-between gap-4 transition-all hover:shadow-md">
+            {/* Your Wishlist */}
+            <article className="group bg-surface-primary rounded-2xl border border-border-default p-5 flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_12px_28px_-14px_rgba(15,23,42,0.16)] transition-[box-shadow,transform,border-color] duration-200 hover:-translate-y-px">
               <div className="flex items-start justify-between gap-3">
-                <div className="gk-icon-accent-green w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
-                  <Heart size={20} aria-hidden="true" />
+                <div className="w-[52px] h-[52px] rounded-xl overflow-hidden shrink-0 ring-1 ring-black/6 dark:ring-white/10 shadow-[0_2px_8px_-3px_rgba(15,23,42,0.14)] bg-surface-secondary">
+                  <img
+                    src="/images/profile-icons/wishlist.jpg"
+                    alt=""
+                    width={52}
+                    height={52}
+                    loading="eager"
+                    className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+                  />
                 </div>
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-surface-primary/80 text-text-primary border border-border-default">
+                <span className="text-xs font-medium text-text-muted tabular-nums pt-0.5">
                   {wishlist.length === 0 ? "Empty list" : `${wishlist.length} ${wishlist.length === 1 ? "item" : "items"}`}
                 </span>
               </div>
               <div className="space-y-1">
-                <h2 className="text-base font-bold text-text-primary">Your Wishlist</h2>
-                <p className="text-xs text-text-secondary leading-relaxed">
+                <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-text-primary">Your Wishlist</h2>
+                <p className="text-[13px] text-text-secondary leading-relaxed">
                   Keep track of the products you love and revisit them anytime.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setActiveTab("wishlist")}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary hover:text-text-info transition-colors self-start"
-              >
-                <span>{wishlist.length === 0 ? "Explore saved items" : "View wishlist items"}</span>
-                <ArrowRight size={14} aria-hidden="true" />
-              </button>
-            </div>
+              <div className="pt-3 border-t border-border-subtle">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("wishlist")}
+                  className="inline-flex w-full items-center justify-between text-xs font-semibold text-text-primary group-hover:text-text-info transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring rounded"
+                >
+                  <span>{wishlist.length === 0 ? "Explore saved items" : "View wishlist items"}</span>
+                  <ArrowRight size={14} aria-hidden="true" className="text-text-muted transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-text-info" />
+                </button>
+              </div>
+            </article>
 
-            {/* Warm Amber — Returns & Refunds */}
-            <div className="gk-card-accent-amber rounded-xl border p-5 flex flex-col justify-between gap-4 transition-all hover:shadow-md">
+            {/* Returns & Refunds */}
+            <article className="group bg-surface-primary rounded-2xl border border-border-default p-5 flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_12px_28px_-14px_rgba(15,23,42,0.16)] transition-[box-shadow,transform,border-color] duration-200 hover:-translate-y-px">
               <div className="flex items-start justify-between gap-3">
-                <div className="gk-icon-accent-amber w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
-                  <RotateCcw size={20} aria-hidden="true" />
+                <div className="w-[52px] h-[52px] rounded-xl overflow-hidden shrink-0 ring-1 ring-black/6 dark:ring-white/10 shadow-[0_2px_8px_-3px_rgba(15,23,42,0.14)] bg-surface-secondary">
+                  <img
+                    src="/images/profile-icons/returns.jpg"
+                    alt=""
+                    width={52}
+                    height={52}
+                    loading="eager"
+                    className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+                  />
                 </div>
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-surface-primary/80 text-text-primary border border-border-default">
+                <span className="text-xs font-medium text-text-muted tabular-nums pt-0.5">
                   {returnsList.length === 0 ? "No active returns" : `${returnsList.length} active`}
                 </span>
               </div>
               <div className="space-y-1">
-                <h2 className="text-base font-bold text-text-primary">Returns &amp; Refunds</h2>
-                <p className="text-xs text-text-secondary leading-relaxed">
+                <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-text-primary">Returns &amp; Refunds</h2>
+                <p className="text-[13px] text-text-secondary leading-relaxed">
                   Request hassle-free replacements and follow inspection updates clearly.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setActiveTab("returns")}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary hover:text-text-info transition-colors self-start"
-              >
-                <span>Review returns &amp; refunds</span>
-                <ArrowRight size={14} aria-hidden="true" />
-              </button>
-            </div>
+              <div className="pt-3 border-t border-border-subtle">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("returns")}
+                  className="inline-flex w-full items-center justify-between text-xs font-semibold text-text-primary group-hover:text-text-info transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring rounded"
+                >
+                  <span>Review returns &amp; refunds</span>
+                  <ArrowRight size={14} aria-hidden="true" className="text-text-muted transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-text-info" />
+                </button>
+              </div>
+            </article>
 
-            {/* Muted Rose — Account Security */}
-            <div className="gk-card-accent-rose rounded-xl border p-5 flex flex-col justify-between gap-4 transition-all hover:shadow-md">
+            {/* Account Security */}
+            <article className="group bg-surface-primary rounded-2xl border border-border-default p-5 flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_12px_28px_-14px_rgba(15,23,42,0.16)] transition-[box-shadow,transform,border-color] duration-200 hover:-translate-y-px">
               <div className="flex items-start justify-between gap-3">
-                <div className="gk-icon-accent-rose w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
-                  <ShieldCheck size={20} aria-hidden="true" />
+                <div className="w-[52px] h-[52px] rounded-xl overflow-hidden shrink-0 ring-1 ring-black/6 dark:ring-white/10 shadow-[0_2px_8px_-3px_rgba(15,23,42,0.14)] bg-surface-secondary">
+                  <img
+                    src="/images/profile-icons/security.jpg"
+                    alt=""
+                    width={52}
+                    height={52}
+                    loading="eager"
+                    className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+                  />
                 </div>
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-surface-primary/80 text-text-primary border border-border-default">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-muted pt-0.5">
+                  <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   Protected
                 </span>
               </div>
               <div className="space-y-1">
-                <h2 className="text-base font-bold text-text-primary">Account Security</h2>
-                <p className="text-xs text-text-secondary leading-relaxed">
+                <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-text-primary">Account Security</h2>
+                <p className="text-[13px] text-text-secondary leading-relaxed">
                   Update your password, guard login access, and control account privacy.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setActiveTab("security")}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary hover:text-text-info transition-colors self-start"
-              >
-                <span>Manage password &amp; privacy</span>
-                <ArrowRight size={14} aria-hidden="true" />
-              </button>
-            </div>
+              <div className="pt-3 border-t border-border-subtle">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("security")}
+                  className="inline-flex w-full items-center justify-between text-xs font-semibold text-text-primary group-hover:text-text-info transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring rounded"
+                >
+                  <span>Manage password &amp; privacy</span>
+                  <ArrowRight size={14} aria-hidden="true" className="text-text-muted transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-text-info" />
+                </button>
+              </div>
+            </article>
           </section>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -1190,28 +1246,34 @@ export default function ProfilePage() {
             </div>
 
             <div className="lg:col-span-4 space-y-6">
-              <div className="gk-card-accent-purple rounded-xl shadow-sm border p-6 space-y-4">
-                <h3 className="text-sm font-bold text-text-primary uppercase tracking-wider flex items-center gap-2">
-                  <span className="gk-icon-accent-purple w-7 h-7 rounded-lg inline-flex items-center justify-center">
-                    <Shield size={15} aria-hidden="true" />
+              <div className="bg-surface-primary rounded-2xl border border-border-default p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4">
+                <h3 className="text-sm font-semibold text-text-primary flex items-center gap-3">
+                  <span className="w-9 h-9 rounded-lg overflow-hidden shrink-0 ring-1 ring-black/6 dark:ring-white/10 shadow-[0_2px_6px_-2px_rgba(15,23,42,0.14)] bg-surface-secondary inline-flex">
+                    <img
+                      src="/images/profile-icons/security.jpg"
+                      alt=""
+                      width={36}
+                      height={36}
+                      className="w-full h-full object-cover"
+                    />
                   </span>
-                  Account Trust &amp; Sync
+                  <span>Account Trust &amp; Sync</span>
                 </h3>
                 <p className="text-xs text-text-secondary leading-relaxed">
                   Your profile, contact phone, and delivery addresses are stored securely in your private account and stay synchronized across devices and checkouts.
                 </p>
-                <div className="p-3 rounded-lg bg-surface-primary/80 border border-border-subtle space-y-2 text-xs text-text-secondary">
-                  <div className="flex justify-between">
-                    <span>Account Status:</span>
+                <div className="divide-y divide-border-subtle border-t border-border-subtle text-xs text-text-secondary">
+                  <div className="flex justify-between py-2.5">
+                    <span>Account Status</span>
                     <span className="font-semibold text-text-success">Verified Customer</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Session Protection:</span>
-                    <span className="font-semibold text-text-primary">Encrypted &amp; Protected</span>
+                  <div className="flex justify-between py-2.5">
+                    <span>Session Protection</span>
+                    <span className="font-semibold text-text-primary">AES-256-GCM Sealed</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Sign-In Protection:</span>
-                    <span className="font-semibold text-text-info">Auto-locks after 3 wrong tries</span>
+                  <div className="flex justify-between pt-2.5">
+                    <span>Login Lockout Guard</span>
+                    <span className="font-semibold text-text-info">3-Attempt Protection</span>
                   </div>
                 </div>
               </div>
@@ -1323,7 +1385,7 @@ export default function ProfilePage() {
           )}
 
           <div className="p-4 bg-surface-info-soft border border-border-default rounded-xl text-xs text-text-primary leading-relaxed">
-            <span className="font-bold">Good to know:</span> Saved addresses make future checkouts faster. Editing or deleting an address here will not change the delivery address already recorded on past order receipts.
+            <span className="font-bold">Address Snapshot Policy:</span> Addresses saved in your profile provide fast 1-click checkout. Existing order invoices permanently retain the immutable delivery address snapshot captured at checkout time to guarantee tax and delivery integrity under Nepal VAT Act 2052.
           </div>
         </div>
       )}
@@ -1403,7 +1465,7 @@ export default function ProfilePage() {
 
                     {/* Order Fulfillment Pipeline */}
                     <div className="mb-4 p-3 bg-surface-secondary">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-text-secondary mb-2">Order Progress</p>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-text-secondary mb-2">Fulfillment Milestone</p>
                       <div className="flex items-center gap-1.5 flex-wrap text-xs font-semibold">
                         {["pending", "confirmed", "processing", "packed", "shipped", "delivered"].map((stage, idx) => {
                           const isCurrent = order.status.toLowerCase().includes(stage);
@@ -1692,16 +1754,16 @@ export default function ProfilePage() {
             <div className="bg-surface-primary rounded-xl shadow-sm border border-border-default p-6 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
                 <span className="text-xs font-bold text-text-primary uppercase tracking-wider flex items-center gap-1.5">
-                  <Shield size={16} className="text-text-info" /> Your Data &amp; Privacy
+                  <Shield size={16} className="text-text-info" /> Statutory Data Privacy
                 </span>
                 <span className="text-[10px] text-text-secondary font-semibold">Nepal Privacy Act 2075</span>
               </div>
               <p className="text-xs text-text-secondary leading-relaxed">
-                Under the laws of Nepal, you can request permanent removal of your personal profile, preferences, and saved delivery addresses at any time.
+                You have the statutory right under the laws of Nepal to request complete erasure of your customer profile, preferences, and delivery locations.
               </p>
               <div className="p-3 bg-surface-secondary text-[11px] text-text-secondary space-y-1">
-                <p className="font-semibold text-text-primary">Past Order Receipts:</p>
-                <p>Required order tax records are kept for 6 years under Nepal tax law with your personal profile details removed.</p>
+                <p className="font-semibold text-text-primary">Statutory Tax Retention:</p>
+                <p>Tax invoices for past purchases are retained anonymously for 6 years pursuant to Section 16 of the Nepal Value Added Tax Act 2052.</p>
               </div>
               <button
                 type="button"
@@ -1927,10 +1989,10 @@ export default function ProfilePage() {
               </button>
             </div>
 
-            {/* Saved order delivery address */}
+            {/* Immutable Delivery Address Snapshot */}
             <div className="p-3.5 bg-surface-secondary rounded-xl border border-border-default space-y-1 text-xs">
               <span className="block font-bold text-text-secondary uppercase tracking-wider text-[10px]">
-                Delivery Address Used for This Order
+                Immutable Delivery Address Snapshot (Purchase Time)
               </span>
               <p className="font-semibold text-text-primary">{selectedOrderDetails.shippingAddress?.fullName || selectedOrderDetails.customerName || "Customer"}</p>
               <p className="text-text-secondary">{selectedOrderDetails.shippingAddress?.phone || "Phone verified"}</p>
@@ -1947,7 +2009,7 @@ export default function ProfilePage() {
                   <div key={item.id} className="p-3 flex justify-between items-center text-xs bg-surface-primary">
                     <div>
                       <p className="font-semibold text-text-primary">{item.name}</p>
-                      <p className="text-[11px] text-text-muted font-mono">Item Code: {item.sku}</p>
+                      <p className="text-[11px] text-text-muted font-mono">SKU: {item.sku}</p>
                     </div>
                     <div className="text-right">
                       <p className="font-medium text-text-secondary">Qty: {item.quantity}</p>
@@ -2061,8 +2123,8 @@ export default function ProfilePage() {
               </div>
 
               <div className="p-3 bg-surface-warning-soft rounded-lg text-[11px] text-text-warning leading-relaxed border border-border-default">
-                <p className="font-bold">How Returns Work:</p>
-                <p>1. Pickup is scheduled &rarr; 2. Item reaches our Kathmandu center &rarr; 3. Quality check &rarr; 4. Refund processed.</p>
+                <p className="font-bold">Operational Inspection Flow:</p>
+                <p>1. Parcel pickup is scheduled &rarr; 2. Item received at Kathmandu hub &rarr; 3. Inspection &rarr; 4. Refund processed.</p>
               </div>
 
               <div className="pt-2 flex justify-end gap-2">
@@ -2119,12 +2181,12 @@ export default function ProfilePage() {
             ) : (
               <>
                 <p className="text-xs text-text-secondary leading-relaxed">
-                  Are you sure you want to delete your account? Your saved delivery addresses, profile details, and preferences will be permanently removed. Required tax records for past orders will remain without your personal profile details as required by Nepal law.
+                  Are you sure you want to delete your account? All saved delivery addresses, profile details, and account preferences will be permanently wiped from our systems. Order invoices required for statutory VAT and tax compliance will be anonymized pursuant to Section 16 of the Nepal Value Added Tax Act 2052.
                 </p>
 
                 <div>
                   <label htmlFor="delete-password" className="block text-xs font-semibold text-text-secondary mb-1">
-                    Current Password (Required to confirm it is you):
+                    Current Password (Required for identity verification):
                   </label>
                   <input
                     id="delete-password"

@@ -38,8 +38,12 @@ const FOOTER_COLUMNS = [
 export function Footer() {
   const pathname = usePathname();
 
-  // Suppress buyer storefront footer on administrative SaaS routes
-  if (pathname?.startsWith("/admin")) {
+  // Suppress buyer storefront footer on administrative SaaS and full-screen auth routes
+  if (
+    pathname?.startsWith("/admin") ||
+    pathname === "/login" ||
+    pathname === "/signup"
+  ) {
     return null;
   }
 

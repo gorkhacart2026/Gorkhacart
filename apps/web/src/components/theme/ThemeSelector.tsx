@@ -1,18 +1,78 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
-import { Moon, Sun } from "lucide-react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTheme, type ThemeMode } from "./ThemeProvider";
 
-const OPTIONS: ReadonlyArray<{ mode: ThemeMode; label: string; Icon: typeof Sun }> = [
-  { mode: "light", label: "Light", Icon: Sun },
-  { mode: "dark", label: "Dark", Icon: Moon },
+const OPTIONS: ReadonlyArray<{ mode: ThemeMode; label: string }> = [
+  { mode: "light", label: "Light" },
+  { mode: "dark", label: "Dark" },
 ];
+
+function SunGlyph() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="gk-theme-glyph gk-theme-sun"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="4.6" fill="currentColor" />
+      <g stroke="currentColor" strokeWidth="2.1" strokeLinecap="round">
+        <line x1="12" y1="2.4" x2="12" y2="4.6" />
+        <line x1="12" y1="19.4" x2="12" y2="21.6" />
+        <line x1="2.4" y1="12" x2="4.6" y2="12" />
+        <line x1="19.4" y1="12" x2="21.6" y2="12" />
+        <line x1="5.2" y1="5.2" x2="6.8" y2="6.8" />
+        <line x1="17.2" y1="17.2" x2="18.8" y2="18.8" />
+        <line x1="5.2" y1="18.8" x2="6.8" y2="17.2" />
+        <line x1="17.2" y1="6.8" x2="18.8" y2="5.2" />
+      </g>
+    </svg>
+  );
+}
+
+function MoonGlyph() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="gk-theme-glyph gk-theme-moon"
+      aria-hidden="true"
+    >
+      <path
+        fill="currentColor"
+        d="M20.35 14.32A8.5 8.5 0 0 1 9.68 3.65a.55.55 0 0 0-.7-.7A9.5 9.5 0 1 0 21.05 15.02a.55.55 0 0 0-.7-.7Z"
+      />
+    </svg>
+  );
+}
 
 export function ThemeSelector({ compact = false }: { compact?: boolean }) {
   const { mode, setMode } = useTheme();
   const [announcement, setAnnouncement] = useState("");
+  const [isMoving, setIsMoving] = useState(false);
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const moveTimerRef = useRef<number | null>(null);
+  const prevModeRef = useRef<ThemeMode>(mode);
+
+  useEffect(() => {
+    if (prevModeRef.current === mode) return;
+    prevModeRef.current = mode;
+    setIsMoving(true);
+    if (moveTimerRef.current !== null) {
+      window.clearTimeout(moveTimerRef.current);
+    }
+    moveTimerRef.current = window.setTimeout(() => {
+      setIsMoving(false);
+      moveTimerRef.current = null;
+    }, 460);
+  }, [mode]);
+
+  useEffect(() => {
+    return () => {
+      if (moveTimerRef.current !== null) {
+        window.clearTimeout(moveTimerRef.current);
+      }
+    };
+  }, []);
 
   const selectMode = (option: ThemeMode, label: string) => {
     setMode(option);
@@ -38,36 +98,61 @@ export function ThemeSelector({ compact = false }: { compact?: boolean }) {
     selectMode(targetOption.mode, targetOption.label);
   };
 
-  const activeIndex = Math.max(
-    0,
-    OPTIONS.findIndex((o) => o.mode === mode)
-  );
+  const activeIndex = mode === "dark" ? 1 : 0;
+  const isDark = mode === "dark";
 
   return (
     <div
-      className="relative inline-grid grid-cols-2 items-center rounded-xl border border-border-default bg-surface-secondary p-1 shadow-2xs select-none"
       role="group"
       aria-label="Theme preference"
+      data-mode={mode}
+      data-compact={compact ? "true" : "false"}
+      data-moving={isMoving ? "true" : "false"}
+      className="gk-theme-toggle relative inline-grid grid-cols-2 items-center mx-1.5 my-1 select-none shrink-0"
     >
-      {/* Sliding active indicator between Light and Dark modes */}
+      {/* Track recessed glass capsule behind buttons and refractive lens */}
+      <span aria-hidden="true" className="gk-theme-track" />
+
+      {/* Subtle inner label visible on the open side of the pill */}
+      {!compact && (
+        <span aria-hidden="true" className="gk-theme-labels">
+          <span
+            className={`gk-theme-label gk-theme-label-dark ${
+              isDark ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            Dark
+          </span>
+          <span
+            className={`gk-theme-label gk-theme-label-light ${
+              !isDark ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            Light
+          </span>
+        </span>
+      )}
+
+      {/* Oversized sliding liquid-glass lens thumb */}
       <span
         aria-hidden="true"
         data-testid="theme-selector-slider"
-        className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-lg bg-surface-primary border border-border-default shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-        style={{
-          width: "calc((100% - 0.5rem) / 2)",
-          transform: `translateX(${activeIndex * 100}%)`,
-        }}
-      />
+        className="gk-theme-lens-slot"
+        style={{ transform: `translateX(${activeIndex * 100}%)` }}
+      >
+        <span className="gk-theme-lens-body">
+          <span className="gk-theme-meniscus" />
+          <span className="gk-theme-lens-glint" />
+          <span className="gk-theme-icon-stage">
+            <SunGlyph />
+            <MoonGlyph />
+          </span>
+        </span>
+      </span>
 
-      {OPTIONS.map(({ mode: option, label, Icon }, index) => {
+      {/* Accessible hit targets preserving Light/Dark ARIA buttons and keyboard nav */}
+      {OPTIONS.map(({ mode: option, label }, index) => {
         const isActive = mode === option;
-        const iconTone = isActive
-          ? option === "light"
-            ? "text-text-accent"
-            : "text-text-info"
-          : "text-text-muted";
-
         return (
           <button
             key={option}
@@ -80,19 +165,13 @@ export function ThemeSelector({ compact = false }: { compact?: boolean }) {
             aria-pressed={isActive}
             aria-label={`${label} theme`}
             title={`${label} mode`}
-            className={`relative z-10 flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs whitespace-nowrap transition-colors duration-200 ${
-              compact ? "px-2" : "px-2.5 sm:px-3"
-            } ${
-              isActive
-                ? "text-text-primary font-semibold"
-                : "text-text-secondary hover:text-text-primary font-medium"
-            }`}
+            className="gk-theme-hit relative z-20 h-full w-full rounded-full focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2 cursor-pointer"
           >
-            <Icon size={14} className={`shrink-0 transition-colors duration-200 ${iconTone}`} aria-hidden="true" />
-            <span className={compact ? "sr-only" : "hidden lg:inline"}>{label}</span>
+            <span className="sr-only">{label}</span>
           </button>
         );
       })}
+
       <span className="sr-only" aria-live="polite">
         {announcement}
       </span>

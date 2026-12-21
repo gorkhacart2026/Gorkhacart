@@ -10,8 +10,12 @@ export function StorefrontNavigation() {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // Suppress buyer storefront chrome on administrative SaaS routes
-  if (pathname?.startsWith("/admin")) {
+  // Suppress buyer storefront chrome on administrative SaaS and full-screen auth routes
+  if (
+    pathname?.startsWith("/admin") ||
+    pathname === "/login" ||
+    pathname === "/signup"
+  ) {
     return null;
   }
 

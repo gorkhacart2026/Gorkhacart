@@ -4,8 +4,6 @@ import type {
   ProductImageRecord,
   ProductOffer,
   ProductOfferType,
-  ProductReturnPolicyDetails,
-  ProductReturnPolicyType,
   ProductSpecificationRow,
   ProductVariant,
   ProductWarrantyDetails,
@@ -419,61 +417,6 @@ export function validateWarrantyPayload(raw: unknown): {
       exclusions: obj.exclusions ? sanitizeText(obj.exclusions).slice(0, 1000) : undefined,
       instructions: obj.instructions ? sanitizeText(obj.instructions).slice(0, 1000) : undefined,
       documentUrl,
-    },
-  };
-}
-
-const VALID_RETURN_POLICY_TYPES = new Set<ProductReturnPolicyType>([
-  "FULL_RETURN_OR_REPLACE",
-  "REPLACEMENT_ONLY",
-  "DEFECTIVE_ONLY",
-  "NON_RETURNABLE",
-]);
-
-export function validateReturnPolicyPayload(raw: unknown): {
-  valid: boolean;
-  returnPolicy?: ProductReturnPolicyDetails;
-  error?: string;
-} {
-  if (raw === undefined || raw === null) {
-    return { valid: true, returnPolicy: undefined };
-  }
-  if (typeof raw !== "object") {
-    return { valid: false, error: "Return policy payload must be an object." };
-  }
-
-  const obj = raw as Record<string, unknown>;
-  const policyTypeRaw = sanitizeText(obj.policyType || "FULL_RETURN_OR_REPLACE").toUpperCase();
-  if (!VALID_RETURN_POLICY_TYPES.has(policyTypeRaw as ProductReturnPolicyType)) {
-    return { valid: false, error: "Unsupported return policy type." };
-  }
-  const policyType = policyTypeRaw as ProductReturnPolicyType;
-  const rawDays = Number(obj.windowDays ?? (policyType === "NON_RETURNABLE" ? 0 : 7));
-  if (!Number.isFinite(rawDays) || rawDays < 0 || rawDays > 90) {
-    return { valid: false, error: "Return window days must be between 0 and 90." };
-  }
-  const windowDays = Math.floor(rawDays);
-  const eligible =
-    policyType !== "NON_RETURNABLE" &&
-    (obj.eligible !== undefined ? Boolean(obj.eligible) : windowDays > 0);
-
-  const summary = sanitizeText(obj.summary || "").slice(0, 600);
-  if (!summary) {
-    return { valid: false, error: "Return policy summary is required." };
-  }
-
-  const conditions = obj.conditions
-    ? sanitizeText(obj.conditions).slice(0, 1000)
-    : undefined;
-
-  return {
-    valid: true,
-    returnPolicy: {
-      eligible,
-      windowDays: policyType === "NON_RETURNABLE" ? Math.min(1, windowDays) : windowDays,
-      policyType,
-      summary,
-      conditions,
     },
   };
 }

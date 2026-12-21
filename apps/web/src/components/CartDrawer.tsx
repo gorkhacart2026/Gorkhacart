@@ -154,7 +154,7 @@ export function CartDrawer() {
                     </h3>
                     {item.selectedVariant && (
                       <p className="text-[11px] text-text-secondary mt-0.5 truncate">
-                        {item.selectedVariant.name} · Code: <span className="font-mono">{item.sku || item.selectedVariant.sku}</span>
+                        {item.selectedVariant.name} · <span className="font-mono">{item.sku || item.selectedVariant.sku}</span>
                       </p>
                     )}
                     <p className="text-text-accent font-bold mt-1 text-sm">

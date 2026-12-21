@@ -1060,7 +1060,7 @@ export default function CheckoutPage() {
                       <h4 className="text-xs font-semibold text-text-primary line-clamp-1">{item.product.name}</h4>
                       {item.selectedVariant && (
                         <p className="text-[11px] text-text-secondary line-clamp-1">
-                          {item.selectedVariant.name} · Code: <span className="font-mono">{item.sku || item.selectedVariant.sku}</span>
+                          {item.selectedVariant.name} · <span className="font-mono">{item.sku || item.selectedVariant.sku}</span>
                         </p>
                       )}
                       <p className="text-xs text-text-secondary">Qty: {item.quantity}</p>

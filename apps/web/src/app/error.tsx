@@ -67,7 +67,7 @@ export default function ErrorBoundary({
           <div className="bg-surface-secondary border border-border-default rounded-xl p-3 text-left flex items-center justify-between gap-3">
             <div className="min-w-0">
               <span className="block text-[11px] font-bold text-text-muted uppercase tracking-wider">
-                Support Code
+                Error Reference ID
               </span>
               <code className="text-xs font-mono text-text-primary truncate block">
                 {error.digest}

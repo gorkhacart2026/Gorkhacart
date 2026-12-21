@@ -44,7 +44,6 @@ import { useCartStore } from "@/store/cart-store";
 import { NEPAL_77_DISTRICTS } from "@/lib/delivery-geography";
 import { FloatingInput } from "@/components/ui/FloatingInput";
 import { MorphingButton } from "@/components/ui/MorphingButton";
-import { resolveProductPolicies } from "@/lib/product-system/policies";
 
 interface DeliveryCareSummary {
   deliveryEligible: boolean;
@@ -62,7 +61,6 @@ interface ProductDetailInteractiveProps {
 }
 
 const FALLBACK_IMAGE = "/product-placeholder.svg";
-const QUICK_COMMENT_EMOJIS = ["❤️", "🔥", "👍", "😍", "😊", "🤩", "🙌", "🤔", "👎", "😡"];
 
 function fireTelemetryEvent(payload: {
   productId: string;
@@ -453,13 +451,10 @@ export function ProductDetailInteractive({
     verifiedReviewCount: product.reviewCount ?? 0,
     breakdown: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
   };
-  const policies = useMemo(() => resolveProductPolicies(product), [product]);
   const [ratingSummary, setRatingSummary] = useState<ProductRatingSummary>(initialSummary);
   const [reviews, setReviews] = useState<ProductReview[]>(product.reviews || []);
   const [reviewFilterRating, setReviewFilterRating] = useState<number | "ALL">("ALL");
-  const [reviewSort, setReviewSort] = useState<
-    "positive-first" | "newest" | "highest" | "lowest"
-  >("positive-first");
+  const [reviewSort, setReviewSort] = useState<"newest" | "highest" | "lowest">("newest");
   const [reviewVerifiedOnly, setReviewVerifiedOnly] = useState(false);
   const [reviewPage, setReviewPage] = useState(1);
   const [reviewTotalPages, setReviewTotalPages] = useState(1);
@@ -468,19 +463,26 @@ export function ProductDetailInteractive({
   const [reportedIds, setReportedIds] = useState<Record<string, boolean>>({});
   const [reportFeedback, setReportFeedback] = useState<string | null>(null);
 
-  // Quick emoji-supported product comment state
-  const [commentInput, setCommentInput] = useState("");
-  const [selectedCommentEmojis, setSelectedCommentEmojis] = useState<string[]>([]);
-  const [commentRatingInput, setCommentRatingInput] = useState<number | null>(null);
+  // Review submission modal/drawer state
+  const [showWriteReview, setShowWriteReview] = useState(false);
+  const [reviewEligibility, setReviewEligibility] = useState<{
+    eligible: boolean;
+    reason?: string;
+  } | null>(null);
+  const [reviewRatingInput, setReviewRatingInput] = useState(5);
+  const [reviewTitleInput, setReviewTitleInput] = useState("");
+  const [reviewBodyInput, setReviewBodyInput] = useState("");
+  const [reviewMediaUrlInput, setReviewMediaUrlInput] = useState("");
+  const [reviewMediaAltInput, setReviewMediaAltInput] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewSubmitMessage, setReviewSubmitMessage] = useState<string | null>(null);
-  const [commentRequiresAuth, setCommentRequiresAuth] = useState(false);
 
   const loadFilteredReviews = async (opts?: {
     page?: number;
     rating?: number | "ALL";
-    sort?: "positive-first" | "newest" | "highest" | "lowest";
+    sort?: "newest" | "highest" | "lowest";
     verifiedOnly?: boolean;
+    checkEligibility?: boolean;
   }) => {
     setReviewsLoading(true);
     setReviewsError(null);
@@ -508,6 +510,9 @@ export function ProductDetailInteractive({
       setReviews(json.data.items || []);
       setRatingSummary(json.data.summary);
       setReviewTotalPages(json.data.totalPages || 1);
+      if (opts?.checkEligibility) {
+        setReviewEligibility(json.data.customerEligibility || null);
+      }
     } catch {
       setReviewsError("Unable to load reviews right now.");
     } finally {
@@ -515,50 +520,57 @@ export function ProductDetailInteractive({
     }
   };
 
-  const toggleCommentEmoji = (emoji: string) => {
-    setSelectedCommentEmojis((prev) =>
-      prev.includes(emoji) ? prev.filter((item) => item !== emoji) : [...prev, emoji].slice(0, 6)
-    );
+  const handleOpenWriteReview = () => {
+    const nextOpen = !showWriteReview;
+    setShowWriteReview(nextOpen);
+    setReviewSubmitMessage(null);
+    if (nextOpen) {
+      void loadFilteredReviews({ checkEligibility: true });
+    }
   };
 
-  const handleSubmitQuickComment = async (e: React.FormEvent) => {
+  const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmittingReview(true);
     setReviewSubmitMessage(null);
-    setCommentRequiresAuth(false);
 
     try {
+      const media = reviewMediaUrlInput.trim()
+        ? [
+            {
+              url: reviewMediaUrlInput.trim(),
+              altText: reviewMediaAltInput.trim() || "Customer photo",
+            },
+          ]
+        : undefined;
+
       const res = await fetch(
         `/api/catalog/products/${encodeURIComponent(product.id)}/reviews`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            mode: "comment",
-            comment: commentInput.trim(),
-            emojis: selectedCommentEmojis,
-            rating: commentRatingInput ?? undefined,
+            rating: reviewRatingInput,
+            title: reviewTitleInput,
+            body: reviewBodyInput,
+            media,
           }),
         }
       );
       const json = await res.json();
       if (!res.ok || !json.success) {
-        if (res.status === 401) {
-          setCommentRequiresAuth(true);
-          setReviewSubmitMessage("Please sign in to post your comment or reaction.");
-        } else {
-          setReviewSubmitMessage(json.error || "Could not post comment.");
-        }
+        setReviewSubmitMessage(json.error || "Could not submit review.");
         return;
       }
-      setCommentInput("");
-      setSelectedCommentEmojis([]);
-      setCommentRatingInput(null);
-      setReviewSubmitMessage("Comment posted! Positive feedback is ranked at the top.");
-      setReviewPage(1);
-      await loadFilteredReviews({ page: 1, sort: reviewSort });
+      setReviewTitleInput("");
+      setReviewBodyInput("");
+      setReviewMediaUrlInput("");
+      setReviewMediaAltInput("");
+      setShowWriteReview(false);
+      setReviewSubmitMessage("Verified review published.");
+      await loadFilteredReviews({ page: 1 });
     } catch {
-      setReviewSubmitMessage("Failed to post comment right now.");
+      setReviewSubmitMessage("Failed to submit review.");
     } finally {
       setSubmittingReview(false);
     }
@@ -732,7 +744,7 @@ export function ProductDetailInteractive({
                 </span>
               </div>
               <span className="font-mono text-[11px] text-text-secondary bg-surface-secondary px-2 py-0.5 rounded border border-border-subtle">
-                Item Code: {activeSku}
+                SKU: {activeSku}
               </span>
             </div>
 
@@ -1141,28 +1153,6 @@ export function ProductDetailInteractive({
               </div>
             )}
 
-            {/* Per-Product Tailored Return & Warranty Summary */}
-            <div className="pt-2 border-t border-border-subtle grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-              <div className="p-2.5 rounded-xl bg-surface-info-soft/75 border border-border-default space-y-0.5">
-                <div className="font-semibold text-text-primary flex items-center gap-1.5">
-                  <RotateCcw size={13} className="text-text-info shrink-0" />
-                  <span>{policies.returnPolicy.badgeText}</span>
-                </div>
-                <p className="text-[11px] text-text-secondary line-clamp-2">
-                  {policies.returnPolicy.summary}
-                </p>
-              </div>
-              <div className="p-2.5 rounded-xl bg-surface-success-soft/75 border border-border-default space-y-0.5">
-                <div className="font-semibold text-text-primary flex items-center gap-1.5">
-                  <ShieldCheck size={13} className="text-text-success shrink-0" />
-                  <span>{policies.warrantyPolicy.badgeText}</span>
-                </div>
-                <p className="text-[11px] text-text-secondary line-clamp-2">
-                  {policies.warrantyPolicy.coverage}
-                </p>
-              </div>
-            </div>
-
             {/* Opt-In Delivery Calculator (runs ONLY on explicit submit) */}
             <div className="pt-2 border-t border-border-subtle">
               <button
@@ -1419,52 +1409,59 @@ export function ProductDetailInteractive({
             </button>
             {openSections.warranty && (
               <div className="p-5 space-y-3 text-xs">
-                <div className="space-y-2 p-3 rounded-xl bg-surface-success-soft/55 border border-border-default">
-                  <div className="flex justify-between font-bold text-text-primary">
-                    <span>{policies.warrantyPolicy.provider}</span>
-                    <span className="text-text-success">
-                      {policies.warrantyPolicy.badgeText}
-                    </span>
-                  </div>
-                  <p className="text-text-secondary">
-                    <strong className="text-text-primary">Coverage:</strong>{" "}
-                    {policies.warrantyPolicy.coverage}
-                  </p>
-                  {policies.warrantyPolicy.exclusions && (
-                    <p className="text-text-secondary">
-                      <strong className="text-text-primary">Exclusions:</strong>{" "}
-                      {policies.warrantyPolicy.exclusions}
-                    </p>
-                  )}
-                  {product.warrantyDetails?.instructions && (
-                    <p className="text-text-secondary">
-                      <strong className="text-text-primary">Claim Steps:</strong>{" "}
-                      {product.warrantyDetails.instructions}
-                    </p>
-                  )}
-                  {policies.warrantyPolicy.documentUrl && (
-                    <a
-                      href={policies.warrantyPolicy.documentUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-text-info font-bold underline"
-                    >
-                      View Official Warranty Terms ↗
-                    </a>
-                  )}
-                </div>
-
-                <div className="p-3 rounded-xl bg-surface-info-soft/55 border border-border-default flex items-start gap-2.5 text-text-secondary">
-                  <RotateCcw size={15} className="text-text-info shrink-0 mt-0.5" />
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold text-text-primary">Returns:</span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 dark:bg-slate-800 text-text-info border border-border-default">
-                        {policies.returnPolicy.badgeText}
+                {product.warrantyDetails ? (
+                  <div className="space-y-2">
+                    <div className="flex justify-between font-bold text-text-primary">
+                      <span>{product.warrantyDetails.provider}</span>
+                      <span className="text-text-success">
+                        {product.warrantyDetails.durationMonths > 0
+                          ? `${product.warrantyDetails.durationMonths} Months`
+                          : "Checking Guarantee"}
                       </span>
                     </div>
-                    <p>{policies.returnPolicy.summary}</p>
-                    <p className="text-[11px] text-text-muted">{policies.returnPolicy.conditions}</p>
+                    <p className="text-text-secondary">
+                      <strong className="text-text-primary">Coverage:</strong>{" "}
+                      {product.warrantyDetails.coverage}
+                    </p>
+                    {product.warrantyDetails.exclusions && (
+                      <p className="text-text-secondary">
+                        <strong className="text-text-primary">Exclusions:</strong>{" "}
+                        {product.warrantyDetails.exclusions}
+                      </p>
+                    )}
+                    {product.warrantyDetails.instructions && (
+                      <p className="text-text-secondary">
+                        <strong className="text-text-primary">Claim Steps:</strong>{" "}
+                        {product.warrantyDetails.instructions}
+                      </p>
+                    )}
+                    {product.warrantyDetails.documentUrl && (
+                      <a
+                        href={product.warrantyDetails.documentUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-text-info font-bold underline"
+                      >
+                        View Official Warranty Terms ↗
+                      </a>
+                    )}
+                  </div>
+                ) : product.warranty ? (
+                  <p className="text-text-secondary">{product.warranty}</p>
+                ) : (
+                  <p className="text-text-secondary">
+                    GorkhaKart genuine product inspection guarantee applies upon delivery.
+                  </p>
+                )}
+
+                <div className="pt-3 border-t border-border-subtle flex items-start gap-2 text-text-secondary">
+                  <RotateCcw size={15} className="text-text-info shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-bold text-text-primary block">Returns</span>
+                    <span>
+                      {product.returnPolicySummary ||
+                        "Eligible for 7-day return if defective, damaged on arrival, or mismatched with order."}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1512,114 +1509,120 @@ export function ProductDetailInteractive({
         </div>
       </div>
 
-      {/* Quick Emoji Comments & Ranked Customer Reviews Panel */}
+      {/* Verified Customer Reviews Panel */}
       <section
         id="customer-reviews"
         aria-labelledby="reviews-heading"
-        className="gk-frosted-section rounded-2xl p-6 space-y-6 shadow-xs"
+        className="bg-surface-primary rounded-2xl border border-border-default p-6 space-y-6 shadow-2xs"
       >
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 pb-4 border-b border-border-default/70">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border-subtle">
           <div>
             <h2 id="reviews-heading" className="text-xl font-extrabold text-text-primary">
-              Customer Comments &amp; Reactions
+              Customer Reviews &amp; Ratings
             </h2>
             <p className="text-xs text-text-secondary">
-              Post a quick comment with emojis anytime — helpful positive comments appear first.
+              Only buyers with a delivered GorkhaKart order can submit verified reviews.
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-100/80 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 self-start md:self-auto">
-            <Sparkles size={12} /> Positive Ranked First
-          </span>
+          <button
+            type="button"
+            onClick={handleOpenWriteReview}
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-border-default bg-surface-secondary hover:bg-surface-elevated text-xs font-bold text-text-primary transition-colors self-start md:self-auto"
+          >
+            {showWriteReview ? "Close Review Form" : "Write a Verified Review"}
+          </button>
         </div>
 
-        {/* Immediate Streamlined Emoji Comment Box (No multi-field form wall) */}
-        <form
-          onSubmit={handleSubmitQuickComment}
-          className="p-4 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-border-default space-y-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Emoji reactions">
-              <span className="text-xs font-semibold text-text-secondary mr-1">React:</span>
-              {QUICK_COMMENT_EMOJIS.map((emoji) => {
-                const active = selectedCommentEmojis.includes(emoji);
-                return (
-                  <button
-                    key={emoji}
-                    type="button"
-                    onClick={() => toggleCommentEmoji(emoji)}
-                    aria-pressed={active}
-                    className={`w-8 h-8 rounded-lg text-base flex items-center justify-center border transition-transform hover:scale-105 ${
-                      active
-                        ? "bg-amber-100 dark:bg-amber-900/60 border-accent-primary shadow-xs scale-105"
-                        : "bg-surface-secondary border-border-default"
-                    }`}
-                  >
-                    {emoji}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center gap-1" role="group" aria-label="Optional star rating">
-              <span className="text-[11px] text-text-muted mr-1">Rating:</span>
-              {[1, 2, 3, 4, 5].map((star) => (
+        {/* Review Submission Panel */}
+        {showWriteReview && (
+          <div className="p-4 rounded-xl bg-surface-secondary border border-border-default space-y-4">
+            {reviewEligibility && !reviewEligibility.eligible ? (
+              <div className="text-xs text-text-secondary flex items-start gap-2">
+                <Info size={16} className="text-text-info shrink-0 mt-0.5" />
+                <span>{reviewEligibility.reason}</span>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitReview} className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-bold text-text-primary block mb-1">
+                      Rating (1 to 5 Stars)
+                    </label>
+                    <select
+                      value={reviewRatingInput}
+                      onChange={(e) => setReviewRatingInput(Number(e.target.value))}
+                      className="w-full px-3 py-2 rounded-lg border border-border-default bg-surface-primary text-xs text-text-primary"
+                    >
+                      {[5, 4, 3, 2, 1].map((r) => (
+                        <option key={r} value={r}>
+                          {r} {r === 1 ? "Star" : "Stars"}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <FloatingInput
+                      type="text"
+                      label="Review Title"
+                      required
+                      minLength={2}
+                      maxLength={140}
+                      value={reviewTitleInput}
+                      onChange={(e) => setReviewTitleInput(e.target.value)}
+                      placeholder="Summarize your experience"
+                      className="text-xs bg-surface-primary"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-text-primary block mb-1">
+                    Review Details
+                  </label>
+                  <textarea
+                    required
+                    minLength={5}
+                    maxLength={2000}
+                    rows={3}
+                    value={reviewBodyInput}
+                    onChange={(e) => setReviewBodyInput(e.target.value)}
+                    placeholder="Share build quality, delivery condition, and usage notes..."
+                    className="w-full px-3 py-2 rounded-lg border border-border-default bg-surface-primary text-xs text-text-primary"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <FloatingInput
+                    type="url"
+                    label="Optional Photo URL (HTTPS)"
+                    value={reviewMediaUrlInput}
+                    onChange={(e) => setReviewMediaUrlInput(e.target.value)}
+                    placeholder="https://..."
+                    className="text-xs bg-surface-primary"
+                  />
+                  <FloatingInput
+                    type="text"
+                    label="Photo Description (Alt Text)"
+                    value={reviewMediaAltInput}
+                    onChange={(e) => setReviewMediaAltInput(e.target.value)}
+                    placeholder="Product photo on desk"
+                    className="text-xs bg-surface-primary"
+                  />
+                </div>
                 <button
-                  key={star}
-                  type="button"
-                  onClick={() => setCommentRatingInput((prev) => (prev === star ? null : star))}
-                  aria-label={`Rate ${star} star${star > 1 ? "s" : ""}`}
-                  className={`px-1.5 py-0.5 rounded text-xs font-bold border transition-colors ${
-                    commentRatingInput !== null && star <= commentRatingInput
-                      ? "bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700"
-                      : "bg-surface-secondary text-text-muted border-border-default"
-                  }`}
+                  type="submit"
+                  disabled={submittingReview}
+                  className="min-h-[42px] px-5 py-2 rounded-xl btn-primary-orange text-xs font-bold"
                 >
-                  ★
+                  {submittingReview ? "Submitting..." : "Submit Verified Review"}
                 </button>
-              ))}
-            </div>
+              </form>
+            )}
+            {reviewSubmitMessage && (
+              <p role="status" className="text-xs font-semibold text-text-info">
+                {reviewSubmitMessage}
+              </p>
+            )}
           </div>
-
-          <div className="flex flex-col sm:flex-row gap-2.5">
-            <textarea
-              rows={2}
-              maxLength={500}
-              value={commentInput}
-              onChange={(e) => setCommentInput(e.target.value)}
-              placeholder="Write a quick comment about quality, delivery, or how you liked it... ❤️🔥"
-              aria-label="Write a product comment"
-              className="flex-1 px-3 py-2 rounded-xl border border-border-default bg-surface-primary text-xs text-text-primary"
-            />
-            <button
-              type="submit"
-              disabled={
-                submittingReview ||
-                (!commentInput.trim() && selectedCommentEmojis.length === 0)
-              }
-              className="min-h-[44px] sm:self-end px-5 py-2.5 rounded-xl btn-primary-orange text-xs font-bold shrink-0 disabled:opacity-50"
-            >
-              {submittingReview ? "Posting..." : "Post Comment"}
-            </button>
-          </div>
-
-          {selectedCommentEmojis.length > 0 && (
-            <div className="text-[11px] text-text-secondary">
-              Attached reactions:{" "}
-              <span className="font-medium tracking-wider">{selectedCommentEmojis.join(" ")}</span>
-            </div>
-          )}
-
-          {reviewSubmitMessage && (
-            <p role="status" className="text-xs font-semibold text-text-info flex items-center gap-2 flex-wrap">
-              <span>{reviewSubmitMessage}</span>
-              {commentRequiresAuth && (
-                <Link href="/login" className="underline font-bold text-text-accent">
-                  Sign In →
-                </Link>
-              )}
-            </p>
-          )}
-        </form>
+        )}
 
         {/* Rating Breakdown & Filters */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
@@ -1682,18 +1685,13 @@ export function ProductDetailInteractive({
                   aria-label="Sort reviews"
                   value={reviewSort}
                   onChange={(e) => {
-                    const nextSort = e.target.value as
-                      | "positive-first"
-                      | "newest"
-                      | "highest"
-                      | "lowest";
+                    const nextSort = e.target.value as "newest" | "highest" | "lowest";
                     setReviewSort(nextSort);
                     setReviewPage(1);
                     void loadFilteredReviews({ page: 1, sort: nextSort });
                   }}
                   className="px-3 py-1.5 rounded-lg border border-border-default bg-surface-secondary text-xs text-text-primary"
                 >
-                  <option value="positive-first">Positive First</option>
                   <option value="newest">Newest First</option>
                   <option value="highest">Highest Rated</option>
                   <option value="lowest">Lowest Rated</option>
@@ -1744,24 +1742,18 @@ export function ProductDetailInteractive({
                 {reviewsError}
               </div>
             ) : reviews.length === 0 ? (
-              <div className="p-8 rounded-xl bg-surface-secondary/80 border border-border-default text-center space-y-1">
-                <p className="text-sm font-bold text-text-primary">No comments yet — be the first!</p>
+              <div className="p-8 rounded-xl bg-surface-secondary border border-border-default text-center space-y-1">
+                <p className="text-sm font-bold text-text-primary">No verified reviews yet</p>
                 <p className="text-xs text-text-secondary">
-                  Drop a quick comment with emojis above to help fellow shoppers across Nepal.
+                  Reviews appear here strictly from customers whose orders have been delivered.
                 </p>
               </div>
             ) : (
               <div className="space-y-3">
-                {reviews.map((rev, idx) => (
+                {reviews.map((rev) => (
                   <article
                     key={rev.id}
-                    className={`p-4 rounded-xl border space-y-2 ${
-                      rev.sentimentLabel === "positive"
-                        ? "bg-emerald-50/75 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800/70"
-                        : rev.sentimentLabel === "negative"
-                          ? "bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/60"
-                          : `gk-pastel-card-${idx % 6}`
-                    }`}
+                    className="p-4 rounded-xl bg-surface-secondary border border-border-default space-y-2"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
@@ -1770,17 +1762,7 @@ export function ProductDetailInteractive({
                         </span>
                         {(rev.verifiedPurchase || rev.isVerifiedPurchase) && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-surface-success-soft text-text-success border border-border-default">
-                            <CheckCircle2 size={11} /> Verified Buyer
-                          </span>
-                        )}
-                        {rev.sentimentLabel === "positive" && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100/80 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200">
-                            Positive
-                          </span>
-                        )}
-                        {rev.sentimentLabel === "negative" && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100/80 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200">
-                            Needs Attention
+                            <CheckCircle2 size={11} /> Verified Purchase
                           </span>
                         )}
                         {rev.district && (
@@ -1792,16 +1774,13 @@ export function ProductDetailInteractive({
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-text-warning">
                         {"★".repeat(Math.round(rev.rating))}
                         {"☆".repeat(5 - Math.round(rev.rating))}
                       </span>
                       {rev.title && (
                         <h3 className="text-xs font-bold text-text-primary">{rev.title}</h3>
-                      )}
-                      {rev.emojis && rev.emojis.length > 0 && (
-                        <span className="text-sm tracking-wide">{rev.emojis.join(" ")}</span>
                       )}
                     </div>
 

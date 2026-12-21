@@ -218,8 +218,8 @@ export default function CartPage() {
                       </Link>
                       {item.selectedVariant && (
                         <p className="text-xs text-text-secondary">
-                          Option: <span className="font-semibold text-text-primary">{item.selectedVariant.name}</span>{" "}
-                          (Code: <span className="font-mono">{item.sku || item.selectedVariant.sku}</span>)
+                          Variant: <span className="font-semibold text-text-primary">{item.selectedVariant.name}</span>{" "}
+                          (<span className="font-mono">{item.sku || item.selectedVariant.sku}</span>)
                         </p>
                       )}
                       <p className="text-xs text-text-secondary">

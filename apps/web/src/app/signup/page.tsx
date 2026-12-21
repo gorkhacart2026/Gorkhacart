@@ -1,2 +1,5 @@
-import { CustomerAuthForm } from "@/components/CustomerAuthForm";
-export default function SignupPage() { return <div className="px-4 py-10"><CustomerAuthForm initialMode="signup" /></div>; }
+import { AuthExperience } from "@/components/auth/AuthExperience";
+
+export default function SignupPage() {
+  return <AuthExperience initialMode="signup" />;
+}

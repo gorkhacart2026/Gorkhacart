@@ -137,7 +137,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           </p>
           {digest && (
             <p className="mt-1 text-xs text-text-muted font-mono">
-              Support Code: <span className="text-text-secondary">{digest}</span>
+              Error Digest: <span className="text-text-secondary">{digest}</span>
             </p>
           )}
         </div>

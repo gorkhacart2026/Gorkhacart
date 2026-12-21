@@ -55,115 +55,12 @@ export function computeRatingSummary(reviews: ProductReview[]): ProductRatingSum
   };
 }
 
-export type ProductReviewSort = "positive-first" | "newest" | "highest" | "lowest";
-
-const POSITIVE_EMOJI_SET = new Set([
-  "❤️", "♥️", "❤", "💖", "💕", "💗", "😍", "🥰", "😊", "😄", "😁", "🥳",
-  "🤩", "👍", "👏", "🙌", "🔥", "✨", "⭐", "🌟", "💯", "🎉", "✅", "💪", "👌", "🫶",
-]);
-
-const NEGATIVE_EMOJI_SET = new Set([
-  "👎", "😡", "🤬", "😞", "😔", "😢", "😭", "💔", "🤮", "🤢", "❌", "⚠", "⚠️", "😤", "😒", "🙄",
-]);
-
-const POSITIVE_WORDS = new Set([
-  "great", "good", "love", "loved", "loving", "best", "awesome", "amazing",
-  "excellent", "fast", "smooth", "sturdy", "clean", "worth", "recommend",
-  "recommended", "happy", "perfect", "solid", "nice", "super", "fantastic",
-  "wonderful", "helpful", "authentic", "original", "value", "ramro", "babbal", "dami",
-]);
-
-const NEGATIVE_WORDS = new Set([
-  "bad", "worst", "terrible", "horrible", "broken", "damaged", "fake", "cheap",
-  "poor", "slow", "late", "disappointed", "disappointing", "useless", "defect",
-  "defective", "scam", "waste", "hate", "hated", "missing", "issue", "problem",
-  "regret", "trash", "naramro", "bakwas", "awful",
-]);
-
-export function extractUnicodeEmojis(text: string): string[] {
-  if (!text) return [];
-  const matches = text.match(/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/gu);
-  if (!matches) return [];
-  const seen = new Set<string>();
-  const unique: string[] = [];
-  for (const m of matches) {
-    if (!seen.has(m)) {
-      seen.add(m);
-      unique.push(m);
-    }
-  }
-  return unique.slice(0, 12);
-}
-
-/**
- * Computes deterministic sentiment score & label combining emoji reactions,
- * plain-language cues (with simple negation handling), and optional star rating.
- */
-export function analyzeCommentSentiment(
-  text: string,
-  explicitRating?: number
-): {
-  sentimentScore: number;
-  sentimentLabel: "positive" | "neutral" | "negative";
-  emojis: string[];
-} {
-  const emojis = extractUnicodeEmojis(text);
-  let score = 0;
-
-  for (const emoji of emojis) {
-    const normalized = emoji.replace(/\uFE0F/g, "");
-    if (POSITIVE_EMOJI_SET.has(emoji) || POSITIVE_EMOJI_SET.has(normalized)) {
-      score += 2.2;
-    } else if (NEGATIVE_EMOJI_SET.has(emoji) || NEGATIVE_EMOJI_SET.has(normalized)) {
-      score -= 2.5;
-    }
-  }
-
-  const tokens = (text.toLowerCase().match(/[a-z']+/g) || []);
-  for (let i = 0; i < tokens.length; i++) {
-    const token = tokens[i];
-    const prev = i > 0 ? tokens[i - 1] : "";
-    const negated = prev === "not" || prev === "no" || prev === "never" || prev === "don't" || prev === "dont";
-    if (POSITIVE_WORDS.has(token)) {
-      score += negated ? -1.8 : 1.5;
-    } else if (NEGATIVE_WORDS.has(token)) {
-      score += negated ? 0.9 : -2.0;
-    }
-  }
-
-  if (typeof explicitRating === "number" && Number.isFinite(explicitRating)) {
-    const clamped = Math.max(1, Math.min(5, explicitRating));
-    if (clamped >= 4) score += (clamped - 3) * 2.2;
-    else if (clamped <= 2) score -= (3 - clamped) * 2.6;
-  }
-
-  const rounded = Math.round(score * 100) / 100;
-  const sentimentLabel: "positive" | "neutral" | "negative" =
-    rounded >= 1.25 ? "positive" : rounded <= -1.25 ? "negative" : "neutral";
-
-  return { sentimentScore: rounded, sentimentLabel, emojis };
-}
-
-function resolveReviewSentiment(r: ProductReview): {
-  sentimentScore: number;
-  sentimentLabel: "positive" | "neutral" | "negative";
-} {
-  if (typeof r.sentimentScore === "number" && r.sentimentLabel) {
-    return { sentimentScore: r.sentimentScore, sentimentLabel: r.sentimentLabel };
-  }
-  const computed = analyzeCommentSentiment(r.comment || r.body || "", r.rating);
-  return {
-    sentimentScore: computed.sentimentScore,
-    sentimentLabel: computed.sentimentLabel,
-  };
-}
-
 export function listProductReviews(params: {
   productId: string;
   page?: number;
   pageSize?: number;
   rating?: number;
-  sort?: ProductReviewSort;
+  sort?: "newest" | "highest" | "lowest";
   verifiedOnly?: boolean;
   includeModerated?: boolean;
 }): {
@@ -191,21 +88,8 @@ export function listProductReviews(params: {
     filtered = filtered.filter((r) => r.verifiedPurchase || r.isVerifiedPurchase);
   }
 
-  const sort: ProductReviewSort = params.sort || "positive-first";
-  if (sort === "positive-first") {
-    const labelRank = { positive: 3, neutral: 2, negative: 1 };
-    filtered.sort((a, b) => {
-      const sa = resolveReviewSentiment(a);
-      const sb = resolveReviewSentiment(b);
-      const groupDiff = labelRank[sb.sentimentLabel] - labelRank[sa.sentimentLabel];
-      if (groupDiff !== 0) return groupDiff;
-      const scoreDiff = sb.sentimentScore - sa.sentimentScore;
-      if (scoreDiff !== 0) return scoreDiff;
-      const ratingDiff = (b.rating || 0) - (a.rating || 0);
-      if (ratingDiff !== 0) return ratingDiff;
-      return b.createdAt.localeCompare(a.createdAt);
-    });
-  } else if (sort === "highest") {
+  const sort = params.sort || "newest";
+  if (sort === "highest") {
     filtered.sort((a, b) => b.rating - a.rating || b.createdAt.localeCompare(a.createdAt));
   } else if (sort === "lowest") {
     filtered.sort((a, b) => a.rating - b.rating || b.createdAt.localeCompare(a.createdAt));
@@ -219,14 +103,7 @@ export function listProductReviews(params: {
 
   return {
     items: filtered.slice(start, start + pageSize).map((r) => {
-      const sentiment = resolveReviewSentiment(r);
-      const emojis = r.emojis?.length ? r.emojis : extractUnicodeEmojis(r.comment || r.body || "");
-      const pub: ProductReview = {
-        ...r,
-        sentimentScore: sentiment.sentimentScore,
-        sentimentLabel: sentiment.sentimentLabel,
-        emojis,
-      };
+      const pub = { ...r };
       delete pub.customerId;
       return pub;
     }),
@@ -252,11 +129,10 @@ export function listAllReviewsForAdmin(filter?: {
   return reviews.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-function findDeliveredOrderMatch(params: {
+export function checkDeliveredPurchaseForReview(params: {
   customerId: string;
   productId: string;
   productSkus: string[];
-  excludeReviewedFormalOrders: boolean;
 }): {
   eligible: boolean;
   orderId?: string;
@@ -275,14 +151,8 @@ function findDeliveredOrderMatch(params: {
   }
 
   const normalizedSkus = new Set(params.productSkus.map((s) => s.trim().toLowerCase()).filter(Boolean));
-  const reviewedOrderItemIds = params.excludeReviewedFormalOrders
-    ? new Set(
-        readAtomicJsonArray<ProductReview>(REVIEWS_FILE)
-          .filter((r) => r.entryType !== "comment")
-          .map((r) => r.orderItemId)
-          .filter(Boolean)
-      )
-    : new Set<string>();
+  const reviews = readAtomicJsonArray<ProductReview>(REVIEWS_FILE);
+  const reviewedOrderItemIds = new Set(reviews.map((r) => r.orderItemId).filter(Boolean));
 
   let alreadyReviewedFound = false;
 
@@ -297,10 +167,7 @@ function findDeliveredOrderMatch(params: {
       if (!matchesProduct) continue;
 
       const uniqueOrderItemKey = `${order.id}:${item.id || item.sku}`;
-      if (
-        params.excludeReviewedFormalOrders &&
-        (reviewedOrderItemIds.has(uniqueOrderItemKey) || reviewedOrderItemIds.has(item.id))
-      ) {
+      if (reviewedOrderItemIds.has(uniqueOrderItemKey) || reviewedOrderItemIds.has(item.id)) {
         alreadyReviewedFound = true;
         continue;
       }
@@ -320,20 +187,6 @@ function findDeliveredOrderMatch(params: {
       ? "You have already submitted a review for this delivered purchase."
       : "Only verified buyers with a delivered order containing this item can submit a review.",
   };
-}
-
-export function checkDeliveredPurchaseForReview(params: {
-  customerId: string;
-  productId: string;
-  productSkus: string[];
-}): {
-  eligible: boolean;
-  orderId?: string;
-  orderItemId?: string;
-  district?: string;
-  reason?: string;
-} {
-  return findDeliveredOrderMatch({ ...params, excludeReviewedFormalOrders: true });
 }
 
 export function submitVerifiedReview(params: {
@@ -400,7 +253,6 @@ export function submitVerifiedReview(params: {
     }
   }
 
-  const sentiment = analyzeCommentSentiment(`${title} ${body}`, rating);
   const now = new Date().toISOString();
   const created: ProductReview = {
     id: `rev-${randomUUID().slice(0, 12)}`,
@@ -418,104 +270,7 @@ export function submitVerifiedReview(params: {
     district: eligibility.district,
     status: "APPROVED",
     reportCount: 0,
-    sentimentScore: sentiment.sentimentScore,
-    sentimentLabel: sentiment.sentimentLabel,
-    emojis: sentiment.emojis,
-    entryType: "review",
     media: mediaRecords,
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  const existing = readAtomicJsonArray<ProductReview>(REVIEWS_FILE);
-  writeAtomicJsonArray(REVIEWS_FILE, [created, ...existing]);
-
-  const publicReview = { ...created };
-  delete publicReview.customerId;
-  return { success: true, status: 201, review: publicReview };
-}
-
-/**
- * Posts a lightweight emoji-friendly comment without requiring a complex form
- * or blocking non-buyers; attaches "Verified Buyer" automatically when a delivered
- * order matches the signed-in customer.
- */
-export function submitQuickProductComment(params: {
-  customerId: string;
-  authorName: string;
-  productId: string;
-  productSkus: string[];
-  comment: unknown;
-  rating?: unknown;
-  emojis?: unknown;
-}): { success: boolean; status?: number; review?: ProductReview; error?: string } {
-  const rawComment = sanitizeText(params.comment);
-  const selectedEmojis = Array.isArray(params.emojis)
-    ? params.emojis
-        .map((e) => sanitizeText(e))
-        .filter(Boolean)
-        .slice(0, 6)
-    : [];
-
-  const combinedText = [rawComment, selectedEmojis.join(" ")]
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .join(" ")
-    .trim();
-
-  if (combinedText.length < 2 || combinedText.length > 500) {
-    return {
-      success: false,
-      status: 400,
-      error: "Please write a quick comment or pick an emoji (2 to 500 characters).",
-    };
-  }
-
-  let explicitRating: number | undefined;
-  if (params.rating !== undefined && params.rating !== null && params.rating !== "") {
-    const num = Number(params.rating);
-    if (!Number.isSafeInteger(num) || num < 1 || num > 5) {
-      return { success: false, status: 400, error: "Star rating must be between 1 and 5." };
-    }
-    explicitRating = num;
-  }
-
-  const sentiment = analyzeCommentSentiment(combinedText, explicitRating);
-  const rating =
-    explicitRating ??
-    (sentiment.sentimentLabel === "positive"
-      ? 5
-      : sentiment.sentimentLabel === "negative"
-        ? 2
-        : 3);
-
-  const deliveredMatch = findDeliveredOrderMatch({
-    customerId: params.customerId,
-    productId: params.productId,
-    productSkus: params.productSkus,
-    excludeReviewedFormalOrders: false,
-  });
-
-  const now = new Date().toISOString();
-  const created: ProductReview = {
-    id: `cmt-${randomUUID().slice(0, 12)}`,
-    productId: params.productId,
-    customerId: params.customerId,
-    orderId: deliveredMatch.eligible ? deliveredMatch.orderId : undefined,
-    authorName: sanitizeText(params.authorName) || "Gorkhacart Shopper",
-    verifiedPurchase: deliveredMatch.eligible,
-    isVerifiedPurchase: deliveredMatch.eligible,
-    rating,
-    body: combinedText,
-    comment: combinedText,
-    district: deliveredMatch.eligible ? deliveredMatch.district : undefined,
-    status: "APPROVED",
-    reportCount: 0,
-    sentimentScore: sentiment.sentimentScore,
-    sentimentLabel: sentiment.sentimentLabel,
-    emojis: sentiment.emojis,
-    entryType: "comment",
-    media: [],
     createdAt: now,
     updatedAt: now,
   };

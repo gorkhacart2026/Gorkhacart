@@ -37,9 +37,9 @@ export default function GlobalError({
       <body>
         <div className="error-card">
           <div className="badge">
-            <span>Unexpected Issue</span>
+            <span>Critical Exception</span>
             <span>•</span>
-            <span>अप्रत्याशित समस्या</span>
+            <span>गम्भीर त्रुटि</span>
           </div>
 
           <h1>Application Failed to Initialize</h1>
@@ -48,12 +48,12 @@ export default function GlobalError({
           </div>
 
           <p>
-            We ran into an unexpected problem loading this page. You can try reloading or return to the store.
+            A fatal exception occurred in the root application layout. You can reload the page or return to the main storefront.
           </p>
 
           {error.digest && (
             <div className="digest">
-              Support Code: {error.digest}
+              Reference ID: {error.digest}
             </div>
           )}
 

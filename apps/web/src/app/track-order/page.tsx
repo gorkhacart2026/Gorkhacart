@@ -180,7 +180,7 @@ export default function TrackOrderPage() {
                     <span className="text-[11px] text-text-muted">Oct 21, 04:15 PM</span>
                   </div>
                   <p className="text-xs text-text-secondary mt-0.5">
-                    Package packed and sealed at our Kathmandu Dispatch Center (Balwatar, Kathmandu).
+                    Package sealed at Gorkhacart Central Fulfillment Hub (Balwatar, Kathmandu).
                   </p>
                 </div>
               </div>
