@@ -17,7 +17,7 @@ import {
   ShieldAlert,
   User,
 } from "lucide-react";
-import { useAuthStore, type User } from "@/store/authStore";
+import { useAuthStore, type User as AuthUser } from "@/store/authStore";
 import {
   ApiClientError,
   getAuthUnavailableFallback,
@@ -75,7 +75,7 @@ export function RegisterForm({ onSuccess }: RegisterFormProps = {}) {
         error?: string;
         requiresConfirmation?: boolean;
         message?: string;
-        user?: User;
+        user?: AuthUser;
       }>(response);
       const result = parsed.data;
 
