@@ -16,7 +16,8 @@ import {
   Phone,
   ShieldAlert,
   User,
-} from "lucide-react";
+}
+  from "lucide-react";
 import { useAuthStore, type User as AuthUser } from "@/store/authStore";
 import {
   ApiClientError,
@@ -96,7 +97,7 @@ export function RegisterForm({ onSuccess }: RegisterFormProps = {}) {
       if (result.requiresConfirmation) {
         setInfoMessage(
           result.message ||
-            "Account created! Please check your email inbox to confirm your address before signing in."
+          "Account created! Please check your email inbox to confirm your address before signing in."
         );
         setValue("password", "", { shouldValidate: false });
         setValue("confirmPassword", "", { shouldValidate: false });
