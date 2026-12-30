@@ -8,7 +8,7 @@
 
 ---
 
-## 📑 Table of Contents Worl
+## 📑 Table of Contents
 
 1. [Project Overview & Operating Model](#1-project-overview--operating-model)
 2. [Technology Stack](#2-technology-stack)
