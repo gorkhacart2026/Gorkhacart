@@ -4,6 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Mail, ShieldCheck } from "lucide-react";
 import { FloatingInput } from "@/components/ui/FloatingInput";
+import {
+  ApiClientError,
+  getAuthUnavailableFallback,
+  getUserFriendlyAuthError,
+  readApiJson,
+  toUserFriendlyCatchError,
+} from "@/lib/safe-fetch";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -22,13 +29,22 @@ export default function ForgotPasswordPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim().toLowerCase() }),
       });
-      const data = await res.json();
+      const parsed = await readApiJson<{ error?: string }>(res);
+      const data = parsed.data;
       if (!res.ok) {
-        throw new Error(data.error || "Unable to send reset instructions.");
+        throw new ApiClientError(
+          getUserFriendlyAuthError(res.status, data?.error, "forgot"),
+          res.status
+        );
+      }
+      if (!parsed.isJson) {
+        throw new ApiClientError(getAuthUnavailableFallback("forgot"), res.status);
       }
       setSuccess(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Network error. Please try again.");
+      setError(
+        toUserFriendlyCatchError(err, getAuthUnavailableFallback("forgot"))
+      );
     } finally {
       setLoading(false);
     }

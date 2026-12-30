@@ -7,13 +7,25 @@ export function proxy(request: NextRequest) {
   // Enforce HTTPS in production before any authenticated or state-changing request.
   // Local development remains available over HTTP.
   if (process.env.NODE_ENV === "production" && request.headers.get("x-forwarded-proto") !== "https") {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json(
+        { error: "Please reload this page over a secure connection (HTTPS) and try again." },
+        { status: 426 }
+      );
+    }
     const secureUrl = request.nextUrl.clone();
     secureUrl.protocol = "https:";
     return NextResponse.redirect(secureUrl, 308);
   }
-  if (/(^|\/)\.(?:env|git|gorkhakart_data|aws|codex)(\/|\.|$)/i.test(pathname)) return new NextResponse(null, { status: 404 });
+  if (/(^|\/)\.(?:env|git|gorkhakart_data|aws|codex)(\/|\.|$)/i.test(pathname)) {
+    return pathname.startsWith("/api/")
+      ? NextResponse.json({ error: "The requested resource was not found." }, { status: 404 })
+      : new NextResponse(null, { status: 404 });
+  }
   if (pathname === "/seller" || pathname.startsWith("/seller/") || pathname === "/api/sellers" || pathname.startsWith("/api/sellers/") || pathname.startsWith("/api/admin/sellers")) {
-    return new NextResponse(null, { status: 404 });
+    return pathname.startsWith("/api/")
+      ? NextResponse.json({ error: "The requested resource was not found." }, { status: 404 })
+      : new NextResponse(null, { status: 404 });
   }
   if (pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(request.method) &&
       request.headers.get("origin") !== request.nextUrl.origin) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });

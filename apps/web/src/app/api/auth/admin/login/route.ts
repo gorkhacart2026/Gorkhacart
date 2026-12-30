@@ -14,8 +14,15 @@ export async function POST(request: NextRequest) {
   if (request.headers.get("origin") !== request.nextUrl.origin) {
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   }
+  let body: { email?: unknown; password?: unknown };
   try {
-    const { email, password } = await request.json();
+    body = (await request.json()) as { email?: unknown; password?: unknown };
+  } catch {
+    return NextResponse.json({ error: "Invalid request. Please try again." }, { status: 400 });
+  }
+
+  try {
+    const { email, password } = body ?? {};
     if (
       typeof email !== "string" ||
       typeof password !== "string" ||

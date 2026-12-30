@@ -5,6 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Lock, ShieldCheck } from "lucide-react";
 import { FloatingInput } from "@/components/ui/FloatingInput";
+import {
+  ApiClientError,
+  getAuthUnavailableFallback,
+  getUserFriendlyAuthError,
+  readApiJson,
+  toUserFriendlyCatchError,
+} from "@/lib/safe-fetch";
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
@@ -39,9 +46,16 @@ export default function ResetPasswordPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password }),
       });
-      const data = await res.json();
+      const parsed = await readApiJson<{ error?: string }>(res);
+      const data = parsed.data;
       if (!res.ok) {
-        throw new Error(data.error || "Unable to update password.");
+        throw new ApiClientError(
+          getUserFriendlyAuthError(res.status, data?.error, "reset"),
+          res.status
+        );
+      }
+      if (!parsed.isJson) {
+        throw new ApiClientError(getAuthUnavailableFallback("reset"), res.status);
       }
       setSuccess(true);
       setTimeout(() => {
@@ -50,7 +64,9 @@ export default function ResetPasswordPage() {
     } catch (err) {
       setPassword("");
       setConfirmPassword("");
-      setError(err instanceof Error ? err.message : "Network error. Please try again.");
+      setError(
+        toUserFriendlyCatchError(err, getAuthUnavailableFallback("reset"))
+      );
     } finally {
       setLoading(false);
     }

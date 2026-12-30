@@ -17,7 +17,14 @@ import {
   ShieldAlert,
   User,
 } from "lucide-react";
-import { useAuthStore } from "@/store/authStore";
+import { useAuthStore, type User } from "@/store/authStore";
+import {
+  ApiClientError,
+  getAuthUnavailableFallback,
+  getUserFriendlyAuthError,
+  readApiJson,
+  toUserFriendlyCatchError,
+} from "@/lib/safe-fetch";
 import { PasswordInput } from "./PasswordInput";
 import { registerSchema, type RegisterFormValues } from "./schemas";
 
@@ -64,10 +71,26 @@ export function RegisterForm({ onSuccess }: RegisterFormProps = {}) {
           password: values.password,
         }),
       });
-      const result = await response.json();
+      const parsed = await readApiJson<{
+        error?: string;
+        requiresConfirmation?: boolean;
+        message?: string;
+        user?: User;
+      }>(response);
+      const result = parsed.data;
 
       if (!response.ok) {
-        throw new Error(result.error || "Unable to create account.");
+        throw new ApiClientError(
+          getUserFriendlyAuthError(response.status, result?.error, "signup"),
+          response.status
+        );
+      }
+
+      if (!parsed.isJson || (!result?.requiresConfirmation && !result?.user)) {
+        throw new ApiClientError(
+          getAuthUnavailableFallback("signup"),
+          response.status
+        );
       }
 
       if (result.requiresConfirmation) {
@@ -92,7 +115,7 @@ export function RegisterForm({ onSuccess }: RegisterFormProps = {}) {
       setValue("password", "", { shouldValidate: false });
       setValue("confirmPassword", "", { shouldValidate: false });
       setServerError(
-        err instanceof Error ? err.message : "Unable to connect. Please try again."
+        toUserFriendlyCatchError(err, getAuthUnavailableFallback("signup"))
       );
     }
   };

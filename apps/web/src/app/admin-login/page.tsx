@@ -4,7 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { useAdminAuthStore } from "@/store/adminAuthStore";
+import { useAdminAuthStore, type AdminUser } from "@/store/adminAuthStore";
+import {
+  ApiClientError,
+  getAuthUnavailableFallback,
+  getUserFriendlyAuthError,
+  readApiJson,
+  toUserFriendlyCatchError,
+} from "@/lib/safe-fetch";
 import { Mail, ShieldAlert, ArrowRight, Loader2, KeyRound } from "lucide-react";
 import { FloatingInput } from "@/components/ui/FloatingInput";
 
@@ -26,12 +33,27 @@ export default function AdminLoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Administrator sign-in failed.");
+      const parsed = await readApiJson<{ error?: string; user?: AdminUser }>(response);
+      const data = parsed.data;
+      if (!response.ok) {
+        throw new ApiClientError(
+          getUserFriendlyAuthError(response.status, data?.error, "admin-login"),
+          response.status
+        );
+      }
+      if (!parsed.isJson || !data?.user) {
+        throw new ApiClientError(
+          getAuthUnavailableFallback("admin-login"),
+          response.status
+        );
+      }
       setAuth(data.user);
       router.push("/admin");
-    } catch (err: any) {
-      setError(err?.message || "Invalid administrator credentials.");
+    } catch (err: unknown) {
+      setPassword("");
+      setError(
+        toUserFriendlyCatchError(err, getAuthUnavailableFallback("admin-login"))
+      );
     } finally {
       setLoading(false);
     }

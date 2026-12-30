@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { readApiJson } from "@/lib/safe-fetch";
 
 export interface AdminUser {
   id: string;
@@ -31,7 +32,9 @@ export const useAdminAuthStore = create<AdminAuthState>((set, get) => ({
     try {
       const response = await fetch("/api/admin/session", { cache: "no-store" });
       if (!response.ok) throw new Error("Admin session unavailable");
-      const { user } = await response.json();
+      const parsed = await readApiJson<{ user?: AdminUser | null }>(response);
+      if (!parsed.isJson) throw new Error("Admin session unavailable");
+      const user = parsed.data?.user ?? null;
       if (current !== adminRevision) return;
       set({ user: user?.role === "admin" ? user : null, ready: true });
     } catch {

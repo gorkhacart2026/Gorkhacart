@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { SellerShop } from "@gorkhacart/shared";
 import { useCartStore } from "./cart-store";
+import { readApiJson } from "@/lib/safe-fetch";
 
 export interface User {
   id: string;
@@ -93,7 +94,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const response = await fetch("/api/auth/session", { cache: "no-store" });
       if (!response.ok) throw new Error("Session unavailable");
-      const { user } = await response.json();
+      const parsed = await readApiJson<{ user?: User | null }>(response);
+      if (!parsed.isJson) throw new Error("Session unavailable");
+      const user = parsed.data?.user ?? null;
       if (current !== revision) return;
 
       const prevAccountId = typeof window !== "undefined"

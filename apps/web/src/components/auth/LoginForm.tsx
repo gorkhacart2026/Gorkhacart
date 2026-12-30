@@ -15,7 +15,14 @@ import {
   Mail,
   ShieldAlert,
 } from "lucide-react";
-import { useAuthStore } from "@/store/authStore";
+import { useAuthStore, type User } from "@/store/authStore";
+import {
+  ApiClientError,
+  getAuthUnavailableFallback,
+  getUserFriendlyAuthError,
+  readApiJson,
+  toUserFriendlyCatchError,
+} from "@/lib/safe-fetch";
 import { PasswordInput } from "./PasswordInput";
 import { loginSchema, type LoginFormValues } from "./schemas";
 
@@ -82,18 +89,25 @@ export function LoginForm({ initialError = "", onForgotPassword, onSuccess }: Lo
           rememberMe: values.rememberMe,
         }),
       });
-      const result = await response.json();
+      const parsed = await readApiJson<{
+        error?: string;
+        locked?: boolean;
+        remainingSeconds?: number;
+        attemptsRemaining?: number;
+        user?: User;
+      }>(response);
+      const result = parsed.data;
 
       if (!response.ok) {
-        if (response.status === 423 || result.locked) {
+        if (response.status === 423 || result?.locked) {
           const remaining =
-            typeof result.remainingSeconds === "number" && result.remainingSeconds > 0
+            typeof result?.remainingSeconds === "number" && result.remainingSeconds > 0
               ? result.remainingSeconds
               : 30 * 60;
           setLockoutRemainingSec(remaining);
           setAttemptsHint("");
         } else if (
-          typeof result.attemptsRemaining === "number" &&
+          typeof result?.attemptsRemaining === "number" &&
           result.attemptsRemaining > 0 &&
           result.attemptsRemaining < 3
         ) {
@@ -102,24 +116,32 @@ export function LoginForm({ initialError = "", onForgotPassword, onSuccess }: Lo
             `${result.attemptsRemaining} ${plural} remaining before a temporary 30-minute lock.`
           );
         }
-        throw new Error(result.error || "Invalid email or password.");
+        throw new ApiClientError(
+          getUserFriendlyAuthError(response.status, result?.error, "login"),
+          response.status
+        );
+      }
+
+      if (!parsed.isJson || !result?.user) {
+        throw new ApiClientError(
+          getAuthUnavailableFallback("login"),
+          response.status
+        );
       }
 
       setLockoutRemainingSec(0);
       setAttemptsHint("");
 
-      if (result.user) {
-        useAuthStore.getState().setAuth(undefined, result.user);
-        if (onSuccess) {
-          onSuccess();
-        } else {
-          router.push("/profile");
-        }
+      useAuthStore.getState().setAuth(undefined, result.user);
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        router.push("/profile");
       }
     } catch (err) {
       setValue("password", "", { shouldValidate: false });
       setServerError(
-        err instanceof Error ? err.message : "Unable to connect. Please try again."
+        toUserFriendlyCatchError(err, getAuthUnavailableFallback("login"))
       );
     }
   };

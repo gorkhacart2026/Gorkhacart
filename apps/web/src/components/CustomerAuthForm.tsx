@@ -3,7 +3,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ShieldAlert, Clock } from "lucide-react";
-import { useAuthStore } from "@/store/authStore";
+import { useAuthStore, type User } from "@/store/authStore";
+import {
+  ApiClientError,
+  getAuthUnavailableFallback,
+  getUserFriendlyAuthError,
+  readApiJson,
+  toUserFriendlyCatchError,
+} from "@/lib/safe-fetch";
 import { FloatingInput } from "@/components/ui/FloatingInput";
 
 function formatRemainingDuration(totalSeconds: number): string {
@@ -63,19 +70,28 @@ export function CustomerAuthForm({
           password,
         }),
       });
-      const result = await response.json();
+      const parsed = await readApiJson<{
+        error?: string;
+        locked?: boolean;
+        remainingSeconds?: number;
+        attemptsRemaining?: number;
+        requiresConfirmation?: boolean;
+        message?: string;
+        user?: User;
+      }>(response);
+      const result = parsed.data;
 
       if (!response.ok) {
-        if (response.status === 423 || result.locked) {
+        if (response.status === 423 || result?.locked) {
           const remaining =
-            typeof result.remainingSeconds === "number" && result.remainingSeconds > 0
+            typeof result?.remainingSeconds === "number" && result.remainingSeconds > 0
               ? result.remainingSeconds
               : 30 * 60;
           setLockoutRemainingSec(remaining);
           setAttemptsHint("");
         } else if (
           mode === "login" &&
-          typeof result.attemptsRemaining === "number" &&
+          typeof result?.attemptsRemaining === "number" &&
           result.attemptsRemaining > 0 &&
           result.attemptsRemaining < 3
         ) {
@@ -84,7 +100,17 @@ export function CustomerAuthForm({
             `${result.attemptsRemaining} ${plural} remaining before a temporary 30-minute lock.`
           );
         }
-        throw new Error(result.error || "Unable to sign in.");
+        throw new ApiClientError(
+          getUserFriendlyAuthError(response.status, result?.error, mode),
+          response.status
+        );
+      }
+
+      if (!parsed.isJson || (!result?.requiresConfirmation && !result?.user)) {
+        throw new ApiClientError(
+          getAuthUnavailableFallback(mode),
+          response.status
+        );
       }
 
       setLockoutRemainingSec(0);
@@ -106,7 +132,9 @@ export function CustomerAuthForm({
     } catch (err) {
       // Zero out sensitive password immediately on error while preserving entered name & email
       setPassword("");
-      setError(err instanceof Error ? err.message : "Unable to connect. Please try again.");
+      setError(
+        toUserFriendlyCatchError(err, getAuthUnavailableFallback(mode))
+      );
     } finally {
       setLoading(false);
     }

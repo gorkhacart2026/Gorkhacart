@@ -14,6 +14,13 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { forgotPasswordSchema, type ForgotPasswordFormValues } from "./schemas";
+import {
+  ApiClientError,
+  getAuthUnavailableFallback,
+  getUserFriendlyAuthError,
+  readApiJson,
+  toUserFriendlyCatchError,
+} from "@/lib/safe-fetch";
 
 interface ForgotPasswordProps {
   onBackToLogin: () => void;
@@ -48,16 +55,27 @@ export function ForgotPassword({ onBackToLogin }: ForgotPasswordProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: normalized }),
       });
-      const result = await response.json();
+      const parsed = await readApiJson<{ error?: string }>(response);
+      const result = parsed.data;
 
       if (!response.ok) {
-        throw new Error(result.error || "Unable to send password reset instructions.");
+        throw new ApiClientError(
+          getUserFriendlyAuthError(response.status, result?.error, "forgot"),
+          response.status
+        );
+      }
+
+      if (!parsed.isJson) {
+        throw new ApiClientError(
+          getAuthUnavailableFallback("forgot"),
+          response.status
+        );
       }
 
       setSubmittedEmail(normalized);
     } catch (err) {
       setServerError(
-        err instanceof Error ? err.message : "Network error. Please try again."
+        toUserFriendlyCatchError(err, getAuthUnavailableFallback("forgot"))
       );
     }
   };

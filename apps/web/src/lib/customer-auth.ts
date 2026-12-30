@@ -227,8 +227,21 @@ export async function customerAuth(
               { status: 429 }
             );
           }
+          if (msg.toLowerCase().includes("password")) {
+            return NextResponse.json(
+              { error: "Please choose a stronger password (at least 8 characters)." },
+              { status: 400 }
+            );
+          }
+          if (msg.toLowerCase().includes("email")) {
+            return NextResponse.json(
+              { error: "Please provide a valid email address." },
+              { status: 400 }
+            );
+          }
+          console.warn("[CustomerAuth] Supabase signup rejected:", msg);
           return NextResponse.json(
-            { error: msg || "Unable to create account." },
+            { error: "Unable to create account. Please check your details and try again." },
             { status: 400 }
           );
         }
@@ -511,7 +524,19 @@ export async function customerAuth(
         return NextResponse.json({ error }, { status });
       }
 
-      const { user } = await upstream.json();
+      let upstreamPayload: { user?: any } | null = null;
+      try {
+        upstreamPayload = (await upstream.json()) as { user?: any };
+      } catch {
+        console.error(
+          `[CustomerAuth] Upstream returned non-JSON success body during ${action}.`
+        );
+        return NextResponse.json(
+          { error: "Authentication is temporarily unavailable. Please try again." },
+          { status: 503 }
+        );
+      }
+      const user = upstreamPayload?.user;
       if (!user?.id || !user.email || !user.name || user.role !== "customer") {
         return NextResponse.json(
           { error: "Customer account required." },
