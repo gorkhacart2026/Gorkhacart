@@ -10,6 +10,7 @@ import { AuthPortal } from "@/components/AuthPortal";
 import { CookieConsentBanner } from "@/components/CookieConsentBanner";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { ThemeBootstrapScript } from "@/components/theme/ThemeBootstrapScript";
+import { Analytics } from "@vercel/analytics/next";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://gorkhakart.com";
 
@@ -168,6 +169,7 @@ export default function RootLayout({
         <CookieConsentBanner />
         <CommandPalette />
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );
